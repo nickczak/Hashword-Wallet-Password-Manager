@@ -1,3 +1,4 @@
+import Vault from "./Vault.js";
 import React from "react";
 import { readFileSync } from "node:fs";
 import { Box, Text, useApp, useInput, useWindowSize } from "ink";
@@ -25,6 +26,10 @@ export default function App() {
   const [account, setAccount] = React.useState<Account | null>(null);
   const [loading, setLoading] = React.useState(false);
 
+  // CONFIG
+  const isLocal = api.baseURL === "http://localhost:3000";
+
+  // Account creation/sign-in
   async function submit() {
     if (loading) return;
     if (!username.trim() || !password || (creating && !email.trim())) {
@@ -35,6 +40,7 @@ export default function App() {
       setMessage("Use an account password with at least 12 characters.");
       return;
     }
+
     setLoading(true);
     setMessage(creating ? "Creating account…" : "Signing in…");
     const submittedPassword = password;
@@ -66,10 +72,18 @@ export default function App() {
   useInput((input, key) => {
     if (key.ctrl && input.toLowerCase() === "q") { exit(); return; }
     if (loading) return;
-    if (account) {
-      if (input.toLowerCase() === "l") void signOut();
-      return;
+    if (account) return;
+
+    // Isolate demo
+    if (isLocal) {
+      if (key.ctrl && input === "d") {
+        setPassword("");
+        setAccount({ id: "", name: "Demo" });
+        return;
+      }
     }
+
+    // Handle every possible input case (given keybinds)
     if (key.ctrl && input.toLowerCase() === "r") {
       setCreating((value) => !value);
       setField("username");
@@ -93,6 +107,8 @@ export default function App() {
     }
   });
 
+  if (account) return <Vault lock={() => account.id ? void signOut() : setAccount(null)} />;
+
   const padding = columns < 70 ? 2 : 4;
   const contentWidth = Math.max(1, columns - padding * 2);
 
@@ -100,23 +116,17 @@ export default function App() {
     <Box flexDirection="column" width={columns} height={rows} paddingX={padding}>
       <Box justifyContent="space-between">
         <Text bold color={green}>hashword</Text>
-        <Text color="gray">{account ? "signed in" : "signed out"}</Text>
+        <Text color="gray">locked</Text>
       </Box>
       <Text dimColor>{"─".repeat(contentWidth)}</Text>
       <Box justifyContent="center" gap={1}>
         {["passwords", "wallets", "account"].map((tab) => (
           <Box key={tab} borderStyle="single" borderColor="gray" paddingX={1}>
-            <Text color="gray">{account ? "" : "🔒 "}{tab}</Text>
+            <Text color="gray">🔒 {tab}</Text>
           </Box>
         ))}
       </Box>
-      {account ? (
-        <Box flexGrow={1} flexDirection="column" alignItems="center" justifyContent="center">
-          <Text color={green}>{account.name}'s vault</Text>
-          <Text dimColor>Vault storage is not available yet.</Text>
-          <Text dimColor>Press L to sign out.</Text>
-        </Box>
-      ) : <LoginPage
+      <LoginPage
         banner={banner}
         showBanner={contentWidth >= 58 && rows >= (creating ? 29 : 24)}
         enteredPassword={password}
@@ -126,10 +136,16 @@ export default function App() {
         loading={loading}
         field={field}
         message={message}
-      />}
+      />
       <Text dimColor>{"─".repeat(contentWidth)}</Text>
       <Box gap={3}>
-        <Text><Text color={green}>enter</Text><Text dimColor> {account ? "" : "submit / tab to switch fields"}</Text></Text>
+        <Text>
+          <Text color={green}>enter</Text>
+          <Text dimColor> submit / tab fields</Text>
+          {isLocal && (
+            <Text dimColor> · ctrl+d demo</Text>
+          )}
+        </Text>
         <Text><Text color={green}>ctrl+q</Text><Text dimColor> quit</Text></Text>
       </Box>
     </Box>

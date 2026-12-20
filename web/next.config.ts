@@ -1,8 +1,9 @@
+import path from "node:path";
 import createMDX from "@next/mdx";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  turbopack: { root: path.resolve(process.cwd(), "..") },
   experimental: {
     agentFeedback: true,
     agentUpgrade: "security",

@@ -5,7 +5,7 @@ import makeFetchCookie from "fetch-cookie";
 
 export interface Account { id: string; name: string }
 
-const baseURL = process.env.HASHWORD_API_URL ?? "http://localhost:3000";
+export const baseURL = process.env.HASHWORD_API_URL ?? "http://localhost:3000";
 const origin = new URL(baseURL).origin;
 
 // Store and send cookies automatically for this CLI session.
