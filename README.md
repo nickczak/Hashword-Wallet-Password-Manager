@@ -1,25 +1,38 @@
-# Hashword
+<p align="center"><img src="hashword_logo.png" alt="Hashword logo" width="560"></p>
 
-An experimental offline password and wallet manager for the terminal.
-The CLI stores one encrypted file on your computer. There are no accounts,
-network requests, cloud sync or password recovery. The website is a static
-demo and guide with fictional data.
+<h4 align="center">An Offline Wallet & Password Manager for your computer</h4>
 
-**Use test data only.** This project has not been independently audited.
-It cannot protect you from someone who controls your operating system.
+<p align="center">
+  <a href="https://hashword.site"><img src="https://img.shields.io/website?url=https%3A%2F%2Fhashword.site&amp;label=Vercel%20deployment&amp;logo=vercel" alt="Vercel deployment status"></a>
+  <a href="https://hashword.site"><img src="https://img.shields.io/badge/website-hashword.site-blue" alt="Website: hashword.site"></a>
+</p>
 
-## Platform plan
+---
 
-The CLI and static site are available today. The [Linux and GrapheneOS roadmap](web/src/content/roadmap.md)
-starts with version 1 test fixtures, then a shared Rust core, CLI integration,
-a Tauri Linux desktop application, and a signed Android APK. Native builds are not available yet.
+<p align="center"><img src="showcase-desktop.gif" alt="Earlier Hashword terminal interface demonstration"></p>
 
-See the [local TypeScript API](web/src/content/api.md) for the current file and session interface.
-There is no network API.
+Hashword stores your passwords and wallets in one encrypted file on your computer.
+The CLI works offline. The website is a demo with fictional data.
+
+**Use test data only.** Hashword is experimental and hasn't been independently audited.
+
+## Run the website
+
+Use Node.js 22 or newer. From the repository root:
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Open http://localhost:3000 and enter `4AS4w0rd!` in the password field to unlock
+the demo. The website cannot access your local vault.
+See [website setup](web/README.md) for more details.
 
 ## Run the CLI
 
-Use Node.js 22 or newer. From the repository root:
+From the repository root:
 
 ```sh
 cd cli
@@ -27,32 +40,43 @@ npm ci
 npm run dev
 ```
 
-To install the command from this checkout, run `npm run build`, then
-`npm link` and `hashword` from the CLI directory.
+On first launch, create a master password of at least 16 characters.
+Hashword saves your encrypted vault at `~/.hashword/vault`. Keep a secure
+backup. There is no password recovery.
 
-First launch creates `~/.hashword/vault` after you confirm a master password
-of at least 16 characters. Later launches open that file. There is no account
-migration. An old website password cannot retrieve local entries.
+Press `N` to add an entry, `Enter` to open it, and `I` to edit a field.
+`Ctrl+L` locks the vault and `Ctrl+Q` exits. The vault also locks after five
+minutes of inactivity. See [vault security](docs/vault-encryption.md).
 
-| Key | Action |
-| --- | --- |
-| P / W | Switch passwords and wallets |
-| N | Add a titled entry |
-| J / K or arrows | Navigate entries and fields |
-| Enter | Open, confirm, or reveal a masked field after checking the master password |
-| I / Escape | Edit / cancel or go back |
-| D then Y | Delete the selected entry from the list |
-| Ctrl+L / Ctrl+Q | Lock / quit |
+To install the local command from `cli/`:
 
-Changes save on confirmation. Locking also happens after five idle minutes.
-With the CLI closed, copy the encrypted file to a secure backup location.
-You need the original password to use a backup. See [storage and security](docs/vault-encryption.md).
-
-## Website
-
-See [web/README.md](web/README.md) for the standalone demo. Enter `4AS4w0rd!` in the password field to unlock the demo and reuse it to reveal fictional secrets. The website cannot open a CLI vault.
+```sh
+npm run build
+npm link
+hashword
+```
 
 ## Checks
 
-Run `npm test`, `npm run typecheck` and `npm run build` at the root for the CLI.
-Run the same commands plus `npm run lint` inside `web/` for the site.
+Root scripts target the CLI:
+
+```sh
+npm test
+npm run typecheck
+npm run build
+```
+
+Run website checks separately:
+
+```sh
+npm --prefix web test
+npm --prefix web run typecheck
+npm --prefix web run lint
+npm --prefix web run build
+```
+
+## Next steps
+
+Build a shared Rust vault core, then bring Hashword to Linux desktop and
+GrapheneOS. See the [roadmap](web/src/content/roadmap.md) and the
+[current CLI API](web/src/content/api.md).
