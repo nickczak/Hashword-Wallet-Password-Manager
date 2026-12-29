@@ -5,6 +5,7 @@ import { Box, Text, useApp, useInput, useWindowSize } from "ink";
 import * as api from "../lib/api.js";
 import type { Account } from "../lib/api.js";
 import LoginPage, { type LoginField } from "./LoginPage.js";
+import UnlockPage from "./UnlockPage.js";
 
 const banner = readFileSync(
   new URL("../../public/assets/banner.txt", import.meta.url),
@@ -25,6 +26,9 @@ export default function App() {
   const fields: LoginField[] = creating ? ["username", "email", "password"] : ["username", "password"];
   const [account, setAccount] = React.useState<Account | null>(null);
   const [loading, setLoading] = React.useState(false);
+  const [creatingVault, setCreatingVault] = React.useState(false);
+  const [unlocked, setUnlocked] = React.useState(false);
+  const [demo, setDemo] = React.useState(false);
 
   // CONFIG
   const isLocal = api.baseURL === "http://localhost:3000";
@@ -49,6 +53,10 @@ export default function App() {
       const result = creating
         ? await api.register({ name: username.trim(), username: username.trim(), email: email.trim(), password: submittedPassword })
         : await api.login(username.trim(), submittedPassword);
+      setUnlocked(false);
+      // Until the API reports vault status, only registration signals first-time setup.
+      setCreatingVault(creating);
+      setCreating(false);
       setAccount(result);
       setMessage("");
     } catch {
@@ -56,8 +64,21 @@ export default function App() {
     } finally { setLoading(false); }
   }
 
+  async function unlockVault(masterPassword: string) {
+    const valid = await verifyMasterPassword(masterPassword);
+
+    if (valid) {
+      setCreatingVault(false);
+      setUnlocked(true);
+    } else {
+      throw new Error("Incorrect master password.");
+    }
+  }
+
   async function signOut() {
     setLoading(true);
+    setUnlocked(false);
+    setCreatingVault(false);
     setAccount(null);
     setPassword("");
     setMessage("Signing out…");
@@ -71,14 +92,13 @@ export default function App() {
 
   useInput((input, key) => {
     if (key.ctrl && input.toLowerCase() === "q") { exit(); return; }
-    if (loading) return;
-    if (account) return;
+    if (loading || account || demo) return;
 
     // Isolate demo
     if (isLocal) {
       if (key.ctrl && input === "d") {
         setPassword("");
-        setAccount({ id: "", name: "Demo" });
+        setDemo(true);
         return;
       }
     }
@@ -107,7 +127,25 @@ export default function App() {
     }
   });
 
-  if (account) return <Vault lock={() => account.id ? void signOut() : setAccount(null)} />;
+  if (isLocal && demo) {
+    return <Vault lock={() => setDemo(false)} />;
+  }
+
+  if (account && unlocked) {
+    return <Vault lock={() => setUnlocked(false)} />;
+  }
+
+  if (account) {
+    return (
+      <UnlockPage
+        banner={banner}
+        showBanner={columns >= 58 && rows >= 24}
+        creating={creatingVault}
+        onSubmit={creatingVault ? undefined : unlockVault}
+        onSignOut={signOut}
+      />
+    );
+  }
 
   const padding = columns < 70 ? 2 : 4;
   const contentWidth = Math.max(1, columns - padding * 2);

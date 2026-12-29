@@ -14,7 +14,17 @@ interface LoginPageProps {
   message?: string;
 }
 
-export default function LoginPage({ banner, showBanner, enteredPassword, username, email, creating, loading, field, message }: LoginPageProps) {
+export default function LoginPage({
+  banner,
+  showBanner,
+  enteredPassword,
+  username,
+  email,
+  creating,
+  loading,
+  field,
+  message,
+}: LoginPageProps) {
   const fields: { name: LoginField; label: string; value: string; placeholder?: string }[] = [
     { name: "username", label: "Username:", value: username },
     ...(creating ? [{ name: "email" as const, label: "Email:", value: email }] : []),
