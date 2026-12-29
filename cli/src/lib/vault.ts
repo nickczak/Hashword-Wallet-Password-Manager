@@ -1,119 +1,239 @@
-export const tabs = ["Passwords", "Wallets", "Account"];
-type Field = [label: string, value: string, secret?: boolean];
-type Entry = { title: string; fields: Field[] };
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmdirSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import sodium from "libsodium-wrappers-sumo";
 
-function login(title: string, username: string, site: string): Entry {
-  return {
-    title,
-    fields: [
-      ["Username", username],
-      ["Email", "alex@example.com"],
-      ["Password", "example-only", true],
-      ["Website", "https://" + site],
-      ["One-time password secret", "", true],
-      ["Recovery codes", "", true],
-      ["Notes", ""],
-    ],
-  };
-}
-function wallet(name: string): Entry {
-  return {
-    title: "Example " + name + " wallet",
-    fields: [
-      ["Network", "Example network"],
-      ["Public address", "0x0000...example"],
-      ["Wallet type", "Hardware wallet"],
-      ["Private key", "example-key", true],
-      ["Recovery phrase", "sample phrase for display only", true],
-      ["Passphrase", "", true],
-      ["PIN", "1234", true],
-      ["Derivation path", ""],
-      ["Notes", ""],
-    ],
-  };
-}
-export const initialVault = {
-  groups: [
-    [
-      login("Example email account", "alex@example.com", "example.com"),
-      login("Example source control login", "alex-demo", "code.example.com"),
-      login("Example banking login", "alex", "bank.example.com"),
-    ],
-    [wallet("primary"), wallet("savings")],
-    [
-      {
-        title: "Account",
-        fields: [
-          ["Username", "alex-example"],
-          ["Password", "example-only", true],
-        ],
-      } as Entry,
-    ],
+export const vaultPath = join(homedir(), ".hashword", "vault");
+export const fields = {
+  Passwords: [
+    "Title",
+    "Username",
+    "Email",
+    "Password",
+    "Website",
+    "OTP secret",
+    "Recovery codes",
+    "Notes",
   ],
-  tab: 0,
-  item: 0,
-  field: 0,
-  mode: "list" as "list" | "detail" | "edit" | "prompt",
-  draft: "",
-  revealed: false,
-  error: "",
+  Wallets: [
+    "Title",
+    "Network",
+    "Public address",
+    "Wallet type",
+    "Private key",
+    "Recovery phrase",
+    "Passphrase",
+    "PIN",
+    "Notes",
+  ],
 };
-export type VaultState = typeof initialVault;
-export function selection(s: VaultState) {
-  const entries = s.groups[s.tab];
-  const entry = entries[s.item];
-  return { entries, entry, current: entry.fields[s.field] };
+export type Category = keyof typeof fields;
+export type Entry = { category: Category; values: string[] };
+export const sensitive = new Set([
+  "Password",
+  "OTP secret",
+  "Recovery codes",
+  "Private key",
+  "Recovery phrase",
+  "Passphrase",
+  "PIN",
+  "Notes",
+]);
+
+function validEntry(entry: Entry) {
+  return (
+    entry &&
+    Object.hasOwn(fields, entry.category) &&
+    Array.isArray(entry.values) &&
+    entry.values.length === fields[entry.category].length &&
+    entry.values.every(
+      (value) =>
+        typeof value === "string" && !/[\x00-\x1f\x7f-\x9f]/.test(value),
+    ) &&
+    !!entry.values[0].trim()
+  );
 }
-export function display(field: Field, visible: boolean) {
-  return !field[1] ? "(empty)" : field[2] && !visible ? "••••••••" : field[1];
+
+// Version 1 fixes the KDF costs so a modified file cannot request arbitrary work.
+function derive(password: string, salt: string) {
+  const bytes = sodium.from_base64(salt);
+  if (bytes.length !== sodium.crypto_pwhash_SALTBYTES)
+    throw new Error("Invalid salt");
+  return sodium.crypto_pwhash(
+    32,
+    password,
+    bytes,
+    3,
+    64 * 1024 * 1024,
+    sodium.crypto_pwhash_ALG_ARGON2ID13,
+  );
 }
-export const shortcuts = ["p", "w", "a"];
-export function control(s: VaultState, key: string): VaultState {
-  const { entries, entry, current } = selection(s);
-  const clean = { ...s, draft: "", revealed: false, error: "" };
-  if (key === "Escape")
-    return {
-      ...clean,
-      mode:
-        (s.mode === "detail" && !s.revealed) || s.mode === "list"
-          ? "list"
-          : "detail",
-    };
-  if (s.mode === "edit" || s.mode === "prompt") {
-    if (key !== "Enter") return s;
-    if (s.mode === "prompt")
-      return s.draft === "demo"
-        ? { ...clean, mode: "detail", revealed: true }
-        : { ...clean, error: "Incorrect demo key" };
-    const groups = structuredClone(s.groups);
-    groups[s.tab][s.item].fields[s.field][1] = s.draft;
-    return { ...clean, groups, mode: "detail" };
+
+function seal(value: Uint8Array, key: Uint8Array) {
+  const nonce = sodium.randombytes_buf(sodium.crypto_secretbox_NONCEBYTES);
+  return {
+    nonce: sodium.to_base64(nonce),
+    data: sodium.to_base64(sodium.crypto_secretbox_easy(value, nonce, key)),
+  };
+}
+
+function open(box: ReturnType<typeof seal>, key: Uint8Array) {
+  return sodium.crypto_secretbox_open_easy(
+    sodium.from_base64(box.data),
+    sodium.from_base64(box.nonce),
+    key,
+  );
+}
+
+function unwrap(
+  password: string,
+  salt: string,
+  wrapped: ReturnType<typeof seal>,
+) {
+  const wrappingKey = derive(password, salt);
+  try {
+    return open(wrapped, wrappingKey);
+  } finally {
+    sodium.memzero(wrappingKey);
   }
-  const tab = shortcuts.indexOf(key);
-  if (tab >= 0) return { ...initialVault, groups: s.groups, tab };
-  const step = ["j", "ArrowDown"].includes(key)
-    ? 1
-    : ["k", "ArrowUp"].includes(key)
-      ? -1
-      : 0;
-  if (step)
-    return s.mode === "list"
-      ? {
-          ...clean,
-          item: (s.item + step + entries.length) % entries.length,
-          field: 0,
+}
+
+// Serialize writers and refuse to replace a newer copy opened in another terminal.
+function commit(path: string, previous: string | null, next: string) {
+  const lock = path + ".write";
+  mkdirSync(lock, { mode: 0o700 });
+  const temp = join(lock, "encrypted");
+  try {
+    if (
+      previous === null
+        ? existsSync(path)
+        : readFileSync(path, "utf8") !== previous
+    )
+      throw new Error("Vault changed. Lock and reopen.");
+    writeFileSync(temp, next, { flag: "wx", mode: 0o600, flush: true });
+    renameSync(temp, path);
+  } finally {
+    if (existsSync(temp)) unlinkSync(temp);
+    rmdirSync(lock);
+  }
+}
+
+export async function openVault(
+  path: string,
+  password: string,
+  creating: boolean,
+) {
+  await sodium.ready;
+  if (creating && Array.from(password).length < 16)
+    throw new Error("Use at least 16 characters.");
+  const directory = dirname(path);
+  if (creating) mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const dir = lstatSync(directory);
+  if (
+    !dir.isDirectory() ||
+    (process.platform !== "win32" &&
+      (dir.uid !== process.getuid?.() || (dir.mode & 0o077) !== 0))
+  )
+    throw new Error("Vault directory must be private.");
+  if (!creating && !lstatSync(path).isFile())
+    throw new Error("Invalid vault file.");
+
+  let previous = creating ? null : readFileSync(path, "utf8");
+  let salt: string;
+  let wrapped: ReturnType<typeof seal>;
+  let key: Uint8Array;
+  let entries: Entry[] = [];
+  if (previous === null) {
+    salt = sodium.to_base64(
+      sodium.randombytes_buf(sodium.crypto_pwhash_SALTBYTES),
+    );
+    const wrappingKey = derive(password, salt);
+    key = sodium.crypto_secretbox_keygen();
+    try {
+      wrapped = seal(key, wrappingKey);
+    } finally {
+      sodium.memzero(wrappingKey);
+    }
+  } else {
+    const file = JSON.parse(previous);
+    if (file.version !== 1) throw new Error("Unsupported vault version.");
+    salt = file.salt;
+    wrapped = file.wrapped;
+    key = unwrap(password, salt, wrapped);
+    try {
+      const plain = open(file.contents, key);
+      try {
+        entries = JSON.parse(sodium.to_string(plain));
+      } finally {
+        sodium.memzero(plain);
+      }
+      if (!Array.isArray(entries) || !entries.every(validEntry))
+        throw new Error("Invalid entries.");
+    } catch (error) {
+      sodium.memzero(key);
+      throw error;
+    }
+  }
+  password = "";
+  let locked = false;
+  function lock() {
+    locked = true;
+    sodium.memzero(key);
+    entries = [];
+  }
+  function save(next: Entry[]) {
+    if (locked || !next.every(validEntry)) throw new Error("Invalid save.");
+    const plain = sodium.from_string(JSON.stringify(next));
+    try {
+      const file = JSON.stringify({
+        version: 1,
+        salt,
+        wrapped,
+        contents: seal(plain, key),
+      });
+      commit(path, previous, file);
+      previous = file;
+      entries = next;
+    } finally {
+      sodium.memzero(plain);
+    }
+  }
+  if (creating) {
+    try {
+      save([]);
+    } catch (error) {
+      lock();
+      throw error;
+    }
+  }
+  return {
+    get entries() {
+      return entries;
+    },
+    save,
+    lock,
+    verify(candidate: string) {
+      if (locked) return false;
+      try {
+        const check = unwrap(candidate, salt, wrapped);
+        try {
+          return sodium.memcmp(check, key);
+        } finally {
+          sodium.memzero(check);
         }
-      : {
-          ...clean,
-          field: (s.field + step + entry.fields.length) % entry.fields.length,
-        };
-  if (key === "Enter") {
-    if (s.mode === "list") return { ...clean, mode: "detail" };
-    if (current[2] && current[1] && !s.revealed)
-      return { ...clean, mode: "prompt" };
-    return clean;
-  }
-  if (key === "i" && s.mode === "detail")
-    return { ...clean, mode: "edit", draft: current[1] };
-  return s;
+      } catch {
+        return false;
+      }
+    },
+  };
 }
+export type LocalVault = Awaited<ReturnType<typeof openVault>>;

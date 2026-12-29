@@ -5,8 +5,7 @@ interface UnlockPageProps {
   banner: string;
   showBanner: boolean;
   creating: boolean;
-  onSubmit?: (masterPassword: string) => Promise<void>;
-  onSignOut: () => void;
+  onSubmit: (masterPassword: string) => Promise<void>;
 }
 
 const green = "#39FF14";
@@ -16,7 +15,6 @@ export default function UnlockPage({
   showBanner,
   creating,
   onSubmit,
-  onSignOut,
 }: UnlockPageProps) {
   const { columns } = useWindowSize();
   const [password, setPassword] = useState("");
@@ -26,9 +24,14 @@ export default function UnlockPage({
   const [message, setMessage] = useState("");
 
   async function submit() {
-    if (!onSubmit) return;
+    if (creating && Array.from(password).length < 16) {
+      setMessage("Use at least 16 characters.");
+      return;
+    }
     if (!password || (creating && !confirmation)) {
-      setMessage(creating ? "Complete both fields." : "Enter your master password.");
+      setMessage(
+        creating ? "Complete both fields." : "Enter your master password.",
+      );
       return;
     }
     if (creating && password !== confirmation) {
@@ -46,7 +49,11 @@ export default function UnlockPage({
     try {
       await onSubmit(password);
     } catch {
-      setMessage(creating ? "Could not create the vault." : "Could not unlock the vault.");
+      setMessage(
+        creating
+          ? "Could not create vault. Check permissions or restart."
+          : "Incorrect password or unreadable vault.",
+      );
     } finally {
       setLoading(false);
     }
@@ -57,10 +64,11 @@ export default function UnlockPage({
     if (key.escape) {
       setPassword("");
       setConfirmation("");
-      onSignOut();
+      setMessage("");
+      setConfirming(false);
       return;
     }
-    if (!onSubmit || key.ctrl || key.meta) return;
+    if (key.ctrl || key.meta) return;
     if (creating && (key.tab || key.upArrow || key.downArrow)) {
       setConfirming((value) => !value);
     } else if (key.return) {
@@ -83,8 +91,14 @@ export default function UnlockPage({
     return (
       <Box flexDirection="column" marginTop={1} width={width}>
         <Text color={active ? green : "gray"}>{label}</Text>
-        <Box borderStyle="single" borderColor={active ? green : "gray"} paddingX={1}>
-          <Text color={green}>{"•".repeat(Math.min(Array.from(value).length, width - 5))}</Text>
+        <Box
+          borderStyle="single"
+          borderColor={active ? green : "gray"}
+          paddingX={1}
+        >
+          <Text color={green}>
+            {"•".repeat(Math.min(Array.from(value).length, width - 5))}
+          </Text>
           {active && !loading && <Text backgroundColor={green}> </Text>}
         </Box>
       </Box>
@@ -92,22 +106,28 @@ export default function UnlockPage({
   }
 
   return (
-    <Box flexGrow={1} flexDirection="column" alignItems="center" justifyContent="center">
+    <Box
+      flexGrow={1}
+      flexDirection="column"
+      alignItems="center"
+      justifyContent="center"
+    >
       {showBanner && <Text color={green}>{banner}</Text>}
       <Text color={green}>{creating ? "Create vault" : "Unlock vault"}</Text>
-      {onSubmit ? (
-        passwordField("Master password", password, !confirming)
-      ) : (
-        <Text dimColor>
-          {creating ? "Vault setup is not available yet." : "Vault verification is not available yet."}
-        </Text>
+      <Text dimColor>Local only · no password recovery</Text>
+      {passwordField("Master password", password, !confirming)}
+      {creating &&
+        passwordField("Confirm master password", confirmation, confirming)}
+      {creating && (
+        <Text dimColor>Use at least 16 characters. Keep a secure backup.</Text>
       )}
-      {onSubmit && creating && passwordField("Confirm master password", confirmation, confirming)}
       <Box marginTop={1}>
         <Text dimColor>
-          {!onSubmit ? "esc sign out" : loading ? "Please wait…" : creating
-            ? "enter next / create · tab switch · esc sign out"
-            : "enter unlock · esc sign out"}
+          {loading
+            ? "Please wait…"
+            : creating
+              ? "enter next / create · tab switch · ctrl+q quit"
+              : "enter unlock · esc clear · ctrl+q quit"}
         </Text>
       </Box>
       {message && <Text color="red">{message}</Text>}

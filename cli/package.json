@@ -1,7 +1,7 @@
 {
   "name": "hashword",
   "version": "1.0.0",
-  "description": "",
+  "description": "Offline password and wallet vault for the terminal",
   "main": "dist/index.js",
   "bin": {
     "hashword": "dist/index.js"
@@ -26,8 +26,8 @@
     "node": ">=22"
   },
   "dependencies": {
-    "fetch-cookie": "^3.2.0",
     "ink": "^8.0.0",
+    "libsodium-wrappers-sumo": "0.9.0",
     "react": "^19.3.0"
   },
   "devDependencies": {

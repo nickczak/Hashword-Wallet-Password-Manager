@@ -1,169 +1,315 @@
-import React from "react";
+import { useEffect, useRef, useState } from "react";
 import { Box, Text, useInput, useWindowSize } from "ink";
 import {
-  control,
-  display,
-  initialVault,
-  selection,
-  shortcuts,
-  tabs,
+  fields,
+  sensitive,
+  type Category,
+  type Entry,
+  type LocalVault,
 } from "../lib/vault.js";
 
 const green = "#39FF14";
-export default function Vault({ lock }: { lock: () => void }) {
-  const [s, set] = React.useState(initialVault);
+type Mode = "list" | "detail" | "new" | "edit" | "verify" | "delete";
+
+interface Props {
+  vault: LocalVault;
+  lock: () => void;
+  idleLimit: number;
+}
+
+export default function Vault({ vault, lock, idleLimit }: Props) {
   const { columns, rows } = useWindowSize();
-  const { entries, entry, current } = selection(s);
-  const list = s.mode === "list";
-  const prompt = s.mode === "prompt";
-  const editing = s.mode === "edit";
+  const [category, setCategory] = useState<Category>("Passwords");
+  const [item, setItem] = useState(0);
+  const [field, setField] = useState(0);
+  const [mode, setMode] = useState<Mode>("list");
+  const [draft, setDraft] = useState("");
+  const [revealed, setRevealed] = useState(false);
+  const [page, setPage] = useState(0);
+  useEffect(() => {
+    if (!revealed) return;
+    const hide = setTimeout(() => setRevealed(false), 15000);
+    return () => clearTimeout(hide);
+  }, [revealed]);
+  const [message, setMessage] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const deadline = useRef(0);
+  useEffect(() => {
+    deadline.current = Date.now() + idleLimit;
+    timer.current = setTimeout(lock, idleLimit);
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [idleLimit, lock]);
+
+  const entries = vault.entries.filter((e) => e.category === category);
+  const entry = entries[item];
+  const labels = fields[category];
+  const label = labels[field];
+  // Leave room for double-width terminal characters.
+  const pageSize =
+    Math.max(1, Math.floor((columns - 14) / 2)) * Math.max(1, rows - 13);
+  const secret = revealed && entry ? Array.from(entry.values[field]) : [];
+  const lastPage = Math.max(0, Math.ceil(secret.length / pageSize) - 1);
+  const activePage = Math.min(page, lastPage);
+  const list = mode === "list";
+  const dialog = !list && mode !== "detail";
+
+  function save(next: Entry[], nextItem: number, nextMode: Mode) {
+    try {
+      vault.save(next);
+      setItem(nextItem);
+      setMode(nextMode);
+      setDraft("");
+      setMessage("Saved locally");
+    } catch {
+      setMessage("Save failed. Check permissions and other open copies.");
+    }
+  }
+
   useInput((input, key) => {
-    if (key.ctrl && input === "l") return lock();
+    if (Date.now() >= deadline.current || (key.ctrl && input === "l"))
+      return lock();
+    deadline.current = Date.now() + idleLimit;
+    timer.current?.refresh();
     if (key.ctrl || key.meta) return;
-    if ((prompt || editing) && !key.return && !key.escape) {
-      if (key.backspace || key.delete)
-        set((v) => ({
-          ...v,
-          draft: Array.from(v.draft).slice(0, -1).join(""),
-        }));
-      else if (input && !/[\x00-\x1f\x7f-\x9f]/.test(input))
-        set((v) => ({ ...v, draft: (v.draft + input).slice(0, 256) }));
+    setMessage("");
+    if (revealed && (key.leftArrow || key.rightArrow)) {
+      setPage(
+        Math.max(0, Math.min(lastPage, activePage + (key.rightArrow ? 1 : -1))),
+      );
       return;
     }
-    if (input === "l") return lock();
-    set((v) =>
-      control(
-        v,
-        key.return
-          ? "Enter"
-          : key.escape
-            ? "Escape"
-            : key.upArrow
-              ? "k"
-              : key.downArrow
-                ? "j"
-                : input,
-      ),
-    );
+    setRevealed(false);
+    if (key.escape) {
+      setDraft("");
+      if (dialog)
+        setMode(mode === "new" || mode === "delete" ? "list" : "detail");
+      else if (!revealed) setMode("list");
+      return;
+    }
+    if (dialog) {
+      if (mode === "delete") {
+        if (input === "y") {
+          save(
+            vault.entries.filter((e) => e !== entry),
+            Math.max(0, item - 1),
+            "list",
+          );
+          setField(0);
+        } else setMode("list");
+        return;
+      }
+      if (key.backspace || key.delete) {
+        setDraft((value) => Array.from(value).slice(0, -1).join(""));
+      } else if (key.return) {
+        if (mode === "verify") {
+          setDraft("");
+          if (vault.verify(draft)) {
+            setPage(0);
+            setRevealed(true);
+            setMode("detail");
+          } else setMessage("Incorrect master password.");
+          return;
+        }
+        if ((mode === "new" || field === 0) && !draft.trim())
+          return setMessage("Enter a title.");
+        if (mode === "new") {
+          const values = labels.map((_, i) => (i === 0 ? draft.trim() : ""));
+          save(
+            [...vault.entries, { category, values }],
+            entries.length,
+            "detail",
+          );
+        } else {
+          const values = entry.values.slice();
+          values[field] = draft;
+          save(
+            vault.entries.map((e) => (e === entry ? { category, values } : e)),
+            item,
+            "detail",
+          );
+        }
+      } else if (input && !/[\x00-\x1f\x7f-\x9f]/.test(input)) {
+        setDraft((value) => value + input);
+      }
+      return;
+    }
+    if (input === "p" || input === "w" || key.tab) {
+      setCategory(
+        key.tab
+          ? category === "Passwords"
+            ? "Wallets"
+            : "Passwords"
+          : input === "p"
+            ? "Passwords"
+            : "Wallets",
+      );
+      setItem(0);
+      setField(0);
+      setMode("list");
+      return;
+    }
+    if (input === "n") {
+      setField(0);
+      setMode("new");
+      return;
+    }
+    if (!entry) return;
+    const step =
+      key.upArrow || input === "k"
+        ? -1
+        : key.downArrow || input === "j"
+          ? 1
+          : 0;
+    if (step) {
+      if (list) {
+        setItem((item + entries.length + step) % entries.length);
+        setField(0);
+      } else setField((field + labels.length + step) % labels.length);
+    } else if (list && input === "d") setMode("delete");
+    else if (key.return && list) setMode("detail");
+    else if (!list && input === "i") {
+      setDraft(entry.values[field]);
+      setMode("edit");
+    } else if (
+      key.return &&
+      sensitive.has(label) &&
+      entry.values[field] &&
+      !revealed
+    ) {
+      setMode("verify");
+    }
   });
+
   const narrow = columns < 68;
-  const count = Math.max(1, Math.floor((rows - 13) / 3));
-  const start = Math.max(0, s.field - count + 1);
-  const draft = (current[2] ? "•".repeat(s.draft.length) : s.draft).slice(
-    -Math.max(1, Math.floor(columns / 2) - 6),
-  );
+  const capacity = Math.max(1, Math.floor((rows - 11) / 3));
+  const start = Math.max(0, field - capacity + 1);
+  const listSize = Math.max(1, Math.floor((rows - 10) / 2));
+  const offset = Math.max(0, item - listSize + 1);
+  const masked = mode === "verify" || (mode === "edit" && sensitive.has(label));
+  const visibleDraft = masked ? "•".repeat(Math.min(40, draft.length)) : draft;
   return (
-    <Box flexDirection="column" height={rows} paddingX={columns < 80 ? 1 : 4}>
+    <Box flexDirection="column" height={rows} paddingX={narrow ? 1 : 3}>
       <Box justifyContent="space-between">
-        <Text color={green}>hashword</Text>
-        <Text color={green}>demo · unlocked</Text>
+        <Text bold color={green}>
+          hashword
+        </Text>
+        <Text dimColor>local · locks after 5m idle</Text>
       </Box>
-      <Box
-        borderStyle="single"
-        borderBottom={false}
-        borderLeft={false}
-        borderRight={false}
-        justifyContent="center"
-        gap={1}
-        borderColor="gray"
-      >
-        {tabs.map((name, i) => (
+      <Box justifyContent="center" gap={2}>
+        {(["Passwords", "Wallets"] as const).map((name) => (
           <Box
             key={name}
             borderStyle="single"
-            borderColor={i === s.tab ? green : "gray"}
-            paddingX={narrow ? 0 : 1}
+            borderColor={name === category ? green : "gray"}
+            paddingX={1}
           >
-            <Text color={i === s.tab ? green : "gray"}>
-              {shortcuts[i]} {name.toLowerCase()}
+            <Text color={name === category ? green : "gray"}>
+              {name === "Passwords" ? "p passwords" : "w wallets"}
             </Text>
           </Box>
         ))}
       </Box>
-      <Text dimColor>Sample data only · edits reset on exit</Text>
-      {prompt ? (
-        <Box flexGrow={1} alignItems="center" justifyContent="center">
+      {revealed ? (
+        <Box flexGrow={1} justifyContent="center" alignItems="center">
           <Box
+            flexDirection="column"
+            width={Math.max(8, columns - 8)}
             borderStyle="single"
             borderColor={green}
-            flexDirection="column"
-            padding={1}
+            paddingX={1}
           >
-            <Text color={green}>Reveal {current[0]}</Text>
-            <Text>Enter demo key (demo)</Text>
-            <Text>Master key: {"•".repeat(Math.min(20, s.draft.length))}▏</Text>
-            <Text color="red">{s.error}</Text>
+            <Text color={green}>
+              {label} · {activePage + 1}/{lastPage + 1}
+            </Text>
+            <Text>
+              {secret
+                .slice(activePage * pageSize, (activePage + 1) * pageSize)
+                .join("")}
+            </Text>
+          </Box>
+        </Box>
+      ) : dialog ? (
+        <Box flexGrow={1} justifyContent="center" alignItems="center">
+          <Box
+            flexDirection="column"
+            borderStyle="single"
+            borderColor={green}
+            padding={1}
+            width={Math.min(62, columns - 4)}
+          >
+            <Text color={green} wrap="truncate">
+              {mode === "new"
+                ? "New entry · title"
+                : mode === "verify"
+                  ? "Master password to reveal " + label
+                  : mode === "delete"
+                    ? "Delete " + entry.values[0] + "?"
+                    : "Edit " + label}
+            </Text>
+            {mode !== "delete" && (
+              <Text>
+                {visibleDraft.slice(-Math.max(1, Math.min(54, columns - 12)))}█
+              </Text>
+            )}
           </Box>
         </Box>
       ) : (
         <Box flexGrow={1} gap={2}>
           {(!narrow || list) && (
             <Box
-              width={narrow ? "100%" : "40%"}
               flexDirection="column"
+              width={narrow ? "100%" : "38%"}
               borderStyle="single"
               borderColor={list ? green : "gray"}
               paddingX={1}
             >
               <Text color={green}>
-                {tabs[s.tab]} ({entries.length})
+                {category} ({entries.length})
               </Text>
-              <Box
-                borderStyle="single"
-                borderColor="gray"
-                borderLeft={false}
-                borderRight={false}
-                borderBottom={false}
-              />
-              {entries.map((e, i) => (
-                <Box key={e.title} marginBottom={1}>
+              {!entry && <Text dimColor>Press n to add an entry.</Text>}
+              {entries.slice(offset, offset + listSize).map((e, i) => (
+                <Box key={offset + i} marginTop={1}>
                   <Text
                     wrap="truncate"
-                    inverse={list && i === s.item}
-                    color={i === s.item ? green : "white"}
+                    inverse={list && offset + i === item}
+                    color={offset + i === item ? green : "white"}
                   >
-                    {i === s.item ? "> " : "  "}
-                    {e.title}
+                    {offset + i === item ? "> " : "  "}
+                    {e.values[0]}
                   </Text>
                 </Box>
               ))}
             </Box>
           )}
-          {(!narrow || !list) && (
+          {entry && (!narrow || !list) && (
             <Box
               flexDirection="column"
-              flexGrow={1}
-              width={narrow ? "100%" : "57%"}
+              width={narrow ? "100%" : "58%"}
               borderStyle="single"
               borderColor={list ? "gray" : green}
               paddingX={1}
             >
-              <Text wrap="truncate" color={green}>
-                {entry.title}
+              <Text color={green} wrap="truncate">
+                {entry.values[0]}
               </Text>
-              <Text>
-                Field {s.field + 1} of {entry.fields.length}
+              <Text dimColor>
+                Field {field + 1} of {labels.length}
               </Text>
-              <Box
-                borderStyle="single"
-                borderColor="gray"
-                borderLeft={false}
-                borderRight={false}
-                borderBottom={false}
-              />
-              {entry.fields.slice(start, start + count).map((f, i) => {
-                const active = !list && start + i === s.field;
+              {labels.slice(start, start + capacity).map((name, i) => {
+                const active = !list && field === start + i;
+                const value = entry.values[start + i];
                 return (
-                  <Box key={f[0]} flexDirection="column" marginBottom={1}>
-                    <Text wrap="truncate" color={active ? green : "gray"}>
-                      │ {f[0]}
-                      {active && editing && " · editing"}
-                    </Text>
+                  <Box key={name} flexDirection="column" marginTop={1}>
+                    <Text color={active ? green : "gray"}>│ {name}</Text>
                     <Text wrap="truncate" color={active ? green : "white"}>
                       │{" "}
-                      {active && editing
-                        ? draft + "█"
-                        : display(f, active && s.revealed)}
+                      {!value
+                        ? "(empty)"
+                        : sensitive.has(name)
+                          ? "••••••••"
+                          : value}
                     </Text>
                   </Box>
                 );
@@ -172,21 +318,20 @@ export default function Vault({ lock }: { lock: () => void }) {
           )}
         </Box>
       )}
-      <Box
-        borderStyle="single"
-        borderColor="gray"
-        borderBottom={false}
-        borderLeft={false}
-        borderRight={false}
-      >
-        <Text>
-          {prompt || editing
-            ? "enter " + (prompt ? "confirm" : "save") + " · esc cancel"
-            : "j/k ↑/↓ move · enter open/reveal · i edit · esc back"}
-          <Text color={green}> ctrl+l</Text> lock{" "}
-          <Text color={green}>ctrl+q</Text> quit
-        </Text>
-      </Box>
+      <Text color={green}>{message || " "}</Text>
+      <Text>
+        {revealed
+          ? "←/→ pages · esc hide · hides after 15s"
+          : dialog
+            ? mode === "delete"
+              ? "y delete · esc cancel"
+              : "enter confirm · esc cancel"
+            : list
+              ? "n new · d delete · j/k move · enter open"
+              : "j/k move · i edit · enter reveal/hide · esc back"}
+        <Text color={green}> ctrl+l</Text> lock{" "}
+        <Text color={green}>ctrl+q</Text> quit
+      </Text>
     </Box>
   );
 }

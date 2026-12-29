@@ -9,15 +9,13 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Hashword — wallet & password manager",
-  description: "The terminal-inspired Hashword wallet and password manager. Web preview.",
+  description:
+    "Try Hashword with fictional data, install the offline CLI and learn how your local vault is protected.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistMono.variable} h-full antialiased`}
-    >
+    <html lang="en" className={`${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

@@ -3,20 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
   control,
+  demoPassword,
   display,
   initialVault,
   selection,
   shortcuts,
   tabs,
-} from "../../../cli/src/lib/vault";
+} from "../lib/demo";
 
-type VaultProps = {
-  lock: () => void;
-  signingOut?: boolean;
-  lockError?: string;
-};
-
-export default function Vault({ lock, signingOut, lockError }: VaultProps) {
+export default function Vault({ onLock }: { onLock: () => void }) {
   const [s, set] = useState(initialVault);
   const root = useRef<HTMLDivElement>(null);
   const { entries, entry, current } = selection(s);
@@ -33,7 +28,7 @@ export default function Vault({ lock, signingOut, lockError }: VaultProps) {
   const input = (
     <input
       autoFocus
-      aria-label={prompt ? "Demo key" : current[0]}
+      aria-label={prompt ? "Demo password" : current[0]}
       type={prompt || current[2] ? "password" : "text"}
       autoComplete="off"
       className="terminal-input min-w-0 w-full outline-none text-terminal-accent"
@@ -63,7 +58,7 @@ export default function Vault({ lock, signingOut, lockError }: VaultProps) {
     >
       <header className="flex justify-between border-b border-neutral-600 pb-2 text-terminal-accent">
         <strong>hashword</strong>
-        <span>demo · unlocked</span>
+        <button onClick={onLock} className="underline underline-offset-4">Lock demo</button>
       </header>
       <nav className="my-4 flex justify-center gap-2" aria-label="Vault">
         {tabs.map((name, i) => (
@@ -78,7 +73,7 @@ export default function Vault({ lock, signingOut, lockError }: VaultProps) {
         ))}
       </nav>
       <p className="mb-3 text-neutral-400">
-        Sample data only · edits reset when you leave
+        Sample data only · never enter real secrets · edits reset when you leave
       </p>
       {prompt ? (
         <div className="grid min-h-80 place-items-center">
@@ -88,9 +83,9 @@ export default function Vault({ lock, signingOut, lockError }: VaultProps) {
             className="w-full max-w-md border border-terminal-accent p-6"
           >
             <h2 id="reveal">Reveal {current[0]}</h2>
-            <p>Enter the demo key (demo) to view this field.</p>
+            <p>Enter <code className="select-all text-terminal-accent">{demoPassword}</code> to reveal this fictional value.</p>
             <label className="mt-4 flex gap-2 whitespace-nowrap">
-              Master key: {input}
+              Demo password: {input}
             </label>
             <p role="alert" className="text-red-400">
               {s.error}
@@ -181,7 +176,10 @@ export default function Vault({ lock, signingOut, lockError }: VaultProps) {
         ) : (
           <>
             <span>j/k or ↑/↓ move</span>
-            <button disabled={!list && !(current[2] && current[1])} onClick={() => press("Enter")}>
+            <button
+              disabled={!list && !(current[2] && current[1])}
+              onClick={() => press("Enter")}
+            >
               enter {list ? "open" : s.revealed ? "hide" : "reveal"}
             </button>
             <button disabled={list} onClick={() => press("i")}>
@@ -190,11 +188,13 @@ export default function Vault({ lock, signingOut, lockError }: VaultProps) {
             <button onClick={() => press("Escape")}>esc back</button>
           </>
         )}
-        <button className="ml-auto text-terminal-accent" onClick={lock} disabled={signingOut}>
-          {signingOut ? "signing out…" : "lock / exit"}
+        <button
+          className="ml-auto text-terminal-accent"
+          onClick={() => set(initialVault)}
+        >
+          reset demo
         </button>
       </footer>
-      {lockError && <p role="alert" className="mt-2 text-red-400">{lockError}</p>}
     </div>
   );
 }

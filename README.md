@@ -1,46 +1,25 @@
-<p align="center"><img src="hashword_logo.png" alt="Hashword logo" width="560"></p>
+# Hashword
 
-<h4 align="center">A Wallet & Password Manager for your computer</h4>
+An experimental offline password and wallet manager for the terminal.
+The CLI stores one encrypted file on your computer. There are no accounts,
+network requests, cloud sync or password recovery. The website is a static
+demo and guide with fictional data.
 
-<p align="center">
-  <a href="https://hashword.site"><img src="https://img.shields.io/website?url=https%3A%2F%2Fhashword.site&amp;label=Vercel%20deployment&amp;logo=vercel" alt="Vercel deployment status"></a>
-  <a href="https://hashword.site"><img src="https://img.shields.io/badge/website-hashword.site-blue" alt="Website: hashword.site"></a>
-</p>
+**Use test data only.** This project has not been independently audited.
+It cannot protect you from someone who controls your operating system.
 
----
+## Platform plan
 
-<p align="center"><img src="showcase-desktop.gif" alt="Earlier Hashword terminal interface demonstration"></p>
+The CLI and static site are available today. The [Linux and GrapheneOS roadmap](web/src/content/roadmap.md)
+starts with version 1 test fixtures, then a shared Rust core, CLI integration,
+a Tauri Linux desktop application, and a signed Android APK. Native builds are not available yet.
 
-## Run the website
-
-Use Node.js 22 or newer. From the repository root:
-
-```sh
-cd web
-npm ci
-```
-
-Copy `web/.env.example` to `web/.env.local` if that file does not already exist.
-Set the Neon `DATABASE_URL`, a random `BETTER_AUTH_SECRET`, and
-`BETTER_AUTH_URL=http://localhost:3000`. Generate a secret with:
-
-```sh
-openssl rand -base64 32
-```
-
-Then, from `web/`:
-
-```sh
-npx auth@latest migrate --config ./auth.ts
-npm run dev
-```
-
-Open http://localhost:3000 and choose Register. Keep `.env.local` private.
-See [website setup and troubleshooting](web/README.md) for the complete flow.
+See the [local TypeScript API](web/src/content/api.md) for the current file and session interface.
+There is no network API.
 
 ## Run the CLI
 
-From the repository root:
+Use Node.js 22 or newer. From the repository root:
 
 ```sh
 cd cli
@@ -48,38 +27,32 @@ npm ci
 npm run dev
 ```
 
-Run the website first. The CLI defaults to `http://localhost:3000`; set
-`HASHWORD_API_URL` to the deployed website's HTTPS origin when needed.
-Enter your username and account password. `Tab` switches fields, `Enter` advances
-or submits, `L` signs out from the vault screen, and `Ctrl+Q` exits. To install the local command:
+To install the command from this checkout, run `npm run build`, then
+`npm link` and `hashword` from the CLI directory.
 
-```sh
-npm run build
-npm link
-hashword
-```
+First launch creates `~/.hashword/vault` after you confirm a master password
+of at least 16 characters. Later launches open that file. There is no account
+migration. An old website password cannot retrieve local entries.
+
+| Key | Action |
+| --- | --- |
+| P / W | Switch passwords and wallets |
+| N | Add a titled entry |
+| J / K or arrows | Navigate entries and fields |
+| Enter | Open, confirm, or reveal a masked field after checking the master password |
+| I / Escape | Edit / cancel or go back |
+| D then Y | Delete the selected entry from the list |
+| Ctrl+L / Ctrl+Q | Lock / quit |
+
+Changes save on confirmation. Locking also happens after five idle minutes.
+With the CLI closed, copy the encrypted file to a secure backup location.
+You need the original password to use a backup. See [storage and security](docs/vault-encryption.md).
+
+## Website
+
+See [web/README.md](web/README.md) for the standalone demo. Enter `4AS4w0rd!` in the password field to unlock the demo and reuse it to reveal fictional secrets. The website cannot open a CLI vault.
 
 ## Checks
 
-Root scripts target the CLI:
-
-```sh
-npm test
-npm run typecheck
-npm run build
-```
-
-Run website checks separately:
-
-```sh
-npm --prefix web test
-npm --prefix web run typecheck
-npm --prefix web run lint
-npm --prefix web run build
-```
-
-## Next steps
-
-Implement authenticated vault storage in the web backend, then connect both
-interfaces to the same vault API. The CLI should only handle input, API requests,
-and displaying results. See the [current implementation plan](docs/neon-implementation-plan.md).
+Run `npm test`, `npm run typecheck` and `npm run build` at the root for the CLI.
+Run the same commands plus `npm run lint` inside `web/` for the site.
