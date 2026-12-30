@@ -3,7 +3,6 @@ import { Box, Text, useInput, useWindowSize } from "ink";
 
 interface UnlockPageProps {
   banner: string;
-  showBanner: boolean;
   creating: boolean;
   onSubmit: (masterPassword: string) => Promise<void>;
 }
@@ -12,40 +11,26 @@ const green = "#39FF14";
 
 export default function UnlockPage({
   banner,
-  showBanner,
   creating,
   onSubmit,
 }: UnlockPageProps) {
-  const { columns } = useWindowSize();
+  const { columns, rows } = useWindowSize();
   const [password, setPassword] = useState("");
-  const [confirmation, setConfirmation] = useState("");
-  const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const padding = columns < 70 ? 2 : 4;
+  const contentWidth = Math.max(1, columns - padding * 2);
+  const width = Math.min(40, contentWidth);
+  const rule = "─".repeat(contentWidth);
 
   async function submit() {
-    if (creating && Array.from(password).length < 16) {
-      setMessage("Use at least 16 characters.");
-      return;
-    }
-    if (!password || (creating && !confirmation)) {
-      setMessage(
-        creating ? "Complete both fields." : "Enter your master password.",
-      );
-      return;
-    }
-    if (creating && password !== confirmation) {
-      setConfirmation("");
-      setConfirming(true);
-      setMessage("Passwords do not match. Confirm again.");
-      return;
-    }
+    if (!password) return setMessage("Enter your master password.");
+    if (creating && Array.from(password).length < 16)
+      return setMessage("Use at least 16 characters.");
 
     setLoading(true);
     setMessage("");
     setPassword("");
-    setConfirmation("");
-    setConfirming(false);
     try {
       await onSubmit(password);
     } catch {
@@ -60,77 +45,91 @@ export default function UnlockPage({
   }
 
   useInput((input, key) => {
-    if (loading) return;
-    if (key.escape) {
-      setPassword("");
-      setConfirmation("");
-      setMessage("");
-      setConfirming(false);
-      return;
-    }
-    if (key.ctrl || key.meta) return;
-    if (creating && (key.tab || key.upArrow || key.downArrow)) {
-      setConfirming((value) => !value);
-    } else if (key.return) {
-      if (creating && !confirming && password) setConfirming(true);
-      else void submit();
-    } else {
-      const update = confirming ? setConfirmation : setPassword;
-      if (key.backspace || key.delete) {
-        update((value) => Array.from(value).slice(0, -1).join(""));
-      } else if (input && !/[\x00-\x1f\x7f-\x9f]/.test(input)) {
-        update((value) => value + input);
-      } else return;
-      setMessage("");
-    }
+    if (loading || key.ctrl || key.meta) return;
+    if (key.return) return void submit();
+    setMessage("");
+    if (key.escape) setPassword("");
+    else if (key.backspace || key.delete)
+      setPassword((value) => Array.from(value).slice(0, -1).join(""));
+    else if (input && !/[\x00-\x1f\x7f-\x9f]/.test(input))
+      setPassword((value) => value + input);
   });
-
-  const width = Math.min(48, Math.max(12, columns - 10));
-
-  function passwordField(label: string, value: string, active: boolean) {
-    return (
-      <Box flexDirection="column" marginTop={1} width={width}>
-        <Text color={active ? green : "gray"}>{label}</Text>
-        <Box
-          borderStyle="single"
-          borderColor={active ? green : "gray"}
-          paddingX={1}
-        >
-          <Text color={green}>
-            {"•".repeat(Math.min(Array.from(value).length, width - 5))}
-          </Text>
-          {active && !loading && <Text backgroundColor={green}> </Text>}
-        </Box>
-      </Box>
-    );
-  }
 
   return (
     <Box
-      flexGrow={1}
       flexDirection="column"
-      alignItems="center"
-      justifyContent="center"
+      width={columns}
+      height={rows}
+      paddingX={padding}
     >
-      {showBanner && <Text color={green}>{banner}</Text>}
-      <Text color={green}>{creating ? "Create vault" : "Unlock vault"}</Text>
-      <Text dimColor>Local only · no password recovery</Text>
-      {passwordField("Master password", password, !confirming)}
-      {creating &&
-        passwordField("Confirm master password", confirmation, confirming)}
-      {creating && (
-        <Text dimColor>Use at least 16 characters. Keep a secure backup.</Text>
-      )}
-      <Box marginTop={1}>
-        <Text dimColor>
-          {loading
-            ? "Please wait…"
-            : creating
-              ? "enter next / create · tab switch · ctrl+q quit"
-              : "enter unlock · esc clear · ctrl+q quit"}
+      <Box justifyContent="space-between">
+        <Text bold color={green}>
+          hashword
+        </Text>
+        <Text color="gray">locked</Text>
+      </Box>
+      <Text dimColor>{rule}</Text>
+      <Box justifyContent="center" gap={1}>
+        {["passwords", "wallets"].map((tab) => (
+          <Box key={tab} borderStyle="single" borderColor="gray" paddingX={1}>
+            <Text color="gray">🔒 {tab}</Text>
+          </Box>
+        ))}
+      </Box>
+      <Box
+        flexGrow={1}
+        flexBasis={0}
+        flexDirection="column"
+        alignItems="center"
+        justifyContent="center"
+      >
+        {contentWidth >= 58 && rows >= 24 && (
+          <Box marginBottom={1}>
+            <Text color={green}>{banner}</Text>
+          </Box>
+        )}
+        <Text dimColor>wallet &amp; password manager</Text>
+        <Text color={green}>{creating ? "Create vault" : "Unlock vault"}</Text>
+        <Box
+          marginTop={1}
+          width={width}
+          borderStyle="single"
+          borderColor={green}
+          paddingX={1}
+        >
+          <Box width={10} flexShrink={0}>
+            <Text color={green}>Password:</Text>
+          </Box>
+          <Text color={green}>
+            {"•".repeat(
+              Math.min(Array.from(password).length, Math.max(0, width - 15)),
+            )}
+          </Text>
+          {!loading && (
+            <Text color="black" backgroundColor={green}>
+              {" "}
+            </Text>
+          )}
+          {!password && (
+            <Text dimColor wrap="truncate">
+              {loading ? "please wait…" : "master password"}
+            </Text>
+          )}
+        </Box>
+        {creating && <Text dimColor>At least 16 characters · no recovery</Text>}
+        {message && <Text dimColor>{message}</Text>}
+      </Box>
+      <Text dimColor>{rule}</Text>
+      <Box gap={3}>
+        <Text>
+          <Text color={green}>enter</Text>
+          <Text dimColor> {creating ? "create" : "unlock"}</Text>
+        </Text>
+        <Text>
+          <Text color={green}>ctrl+q</Text>
+          <Text dimColor> quit</Text>
         </Text>
       </Box>
-      {message && <Text color="red">{message}</Text>}
     </Box>
   );
 }

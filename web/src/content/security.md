@@ -8,7 +8,7 @@ The CLI uses libsodium's Argon2id to derive a key from your master password and 
 
 ## While you work
 
-The CLI keeps decrypted data in memory, masks sensitive fields and asks for your master password to reveal them. Lock manually with **Ctrl+L** before stepping away. The vault also locks after five minutes without input.
+The CLI keeps decrypted data in memory, masks sensitive fields and lets anyone using the unlocked session reveal them for up to 15 seconds. Lock manually with **Ctrl+L** before stepping away. The vault also locks after five minutes without input.
 
 ## What encryption cannot protect
 

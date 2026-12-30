@@ -25,14 +25,14 @@ To run without installing a global command, use `npm start` after the build.
 
 ## Create your first vault
 
-Choose a unique master password of at least 16 characters and confirm it. Hashword saves your encrypted vault at `~/.hashword/vault`. Later launches ask you to unlock that file.
+Choose a unique master password of at least 16 characters. Enter it once per session. Hashword saves your encrypted vault at `~/.hashword/vault`. Later launches ask you to unlock that file.
 
 ## Keyboard controls
 
 - **P / W** switch between passwords and wallets.
 - **N** adds a new entry. Give it a title and press Enter.
 - **J / K** or the arrow keys move through entries and fields.
-- **Enter** opens an entry. Press it on a masked field to verify your master password and reveal the value.
+- **Enter** opens an entry. Press it on a masked field to reveal the value for up to 15 seconds without retyping your password.
 - **I** edits the selected field. Enter saves and Escape cancels.
 - **D** in the list asks for confirmation before deleting one entry.
 - **Ctrl+L** locks the vault. **Ctrl+Q** quits.

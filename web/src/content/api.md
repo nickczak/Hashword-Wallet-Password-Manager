@@ -13,7 +13,7 @@ The CLI passes `vaultPath`, which resolves to `~/.hashword/vault`. Use `true` on
 ## LocalVault
 
 - **entries** returns the current decrypted entry array. Keep it in memory and avoid logging it. Read it as a snapshot and make copies for edits.
-- **verify(candidate)** returns a boolean. The CLI uses it to check the master password before revealing a masked field.
+- **verify(candidate)** returns a boolean. The CLI does not require a second password check during an unlocked session.
 - **save(next)** synchronously replaces the entire entry list with an encrypted snapshot. Pass the complete list. Invalid entries, a locked vault or conflicting writes cause an error.
 - **lock()** clears the mutable key buffer and drops the vault's references to its entries. The caller must also release any copies. Reopen the file to unlock it again.
 

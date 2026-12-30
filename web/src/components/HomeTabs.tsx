@@ -46,7 +46,7 @@ export default function HomeTabs({ pages }: { pages: Pages }) {
       <section
         id="main-content"
         aria-label={`Hashword ${activeSection}`}
-        className="mx-auto w-full max-w-6xl px-5 py-6 sm:px-8"
+        className={`relative w-full px-5 py-6 sm:px-8 ${activeSection === "demo" ? "" : "mx-auto max-w-6xl"}`}
       >
         {activeSection === "demo" ? <Demo /> : pages[activeSection]}
       </section>

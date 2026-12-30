@@ -27,7 +27,7 @@ body {
 
 .vault {
   max-width: 68rem;
-  margin: 1.5rem auto;
+  margin: 0 0 1.5rem;
   color: #c4c9bf;
   outline: none;
 }
@@ -51,3 +51,20 @@ body {
 .vault .field span { display: block; color: #919991; }
 .vault .field[data-current] { border-color: #39ff14; }
 .vault footer button:disabled { color: #919991; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo-command {
+    overflow: hidden;
+    width: 8ch;
+    box-shadow: 1ch 0 currentColor;
+    animation: type-command 680ms steps(8), hide-cursor 1s step-end forwards;
+  }
+}
+
+@keyframes type-command {
+  from { width: 0; }
+}
+
+@keyframes hide-cursor {
+  to { box-shadow: none; }
+}

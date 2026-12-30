@@ -41,6 +41,7 @@ npm run dev
 ```
 
 On first launch, create a master password of at least 16 characters.
+Enter it once per session. Press `Enter` on a masked field to reveal it for up to 15 seconds.
 Hashword saves your encrypted vault at `~/.hashword/vault`. Keep a secure
 backup. There is no password recovery.
 

@@ -9,7 +9,7 @@ import {
 } from "../lib/vault.js";
 
 const green = "#39FF14";
-type Mode = "list" | "detail" | "new" | "edit" | "verify" | "delete";
+type Mode = "list" | "detail" | "new" | "edit" | "delete";
 
 interface Props {
   vault: LocalVault;
@@ -103,15 +103,6 @@ export default function Vault({ vault, lock, idleLimit }: Props) {
       if (key.backspace || key.delete) {
         setDraft((value) => Array.from(value).slice(0, -1).join(""));
       } else if (key.return) {
-        if (mode === "verify") {
-          setDraft("");
-          if (vault.verify(draft)) {
-            setPage(0);
-            setRevealed(true);
-            setMode("detail");
-          } else setMessage("Incorrect master password.");
-          return;
-        }
         if ((mode === "new" || field === 0) && !draft.trim())
           return setMessage("Enter a title.");
         if (mode === "new") {
@@ -178,26 +169,54 @@ export default function Vault({ vault, lock, idleLimit }: Props) {
       entry.values[field] &&
       !revealed
     ) {
-      setMode("verify");
+      setPage(0);
+      setRevealed(true);
     }
   });
 
   const narrow = columns < 68;
-  const capacity = Math.max(1, Math.floor((rows - 11) / 3));
+  const capacity = Math.max(1, Math.floor((rows - 13) / 3));
   const start = Math.max(0, field - capacity + 1);
-  const listSize = Math.max(1, Math.floor((rows - 10) / 2));
+  const listSize = Math.max(1, Math.floor((rows - 12) / 2));
   const offset = Math.max(0, item - listSize + 1);
-  const masked = mode === "verify" || (mode === "edit" && sensitive.has(label));
+  const masked = mode === "edit" && sensitive.has(label);
   const visibleDraft = masked ? "•".repeat(Math.min(40, draft.length)) : draft;
+  const inlineWidth = Math.max(
+    1,
+    (narrow ? columns : Math.floor((columns - 8) * 0.57)) - 9,
+  );
+  const longReveal = revealed && secret.length * 2 > inlineWidth;
+  const separator = (
+    <Box
+      borderStyle="single"
+      borderColor="gray"
+      borderLeft={false}
+      borderRight={false}
+      borderBottom={false}
+    />
+  );
   return (
-    <Box flexDirection="column" height={rows} paddingX={narrow ? 1 : 3}>
+    <Box
+      flexDirection="column"
+      height={rows}
+      width={columns}
+      paddingX={columns < 80 ? 1 : 4}
+    >
       <Box justifyContent="space-between">
         <Text bold color={green}>
           hashword
         </Text>
-        <Text dimColor>local · locks after 5m idle</Text>
+        <Text color={green}>unlocked</Text>
       </Box>
-      <Box justifyContent="center" gap={2}>
+      <Box
+        borderStyle="single"
+        borderColor="gray"
+        borderBottom={false}
+        borderLeft={false}
+        borderRight={false}
+        justifyContent="center"
+        gap={1}
+      >
         {(["Passwords", "Wallets"] as const).map((name) => (
           <Box
             key={name}
@@ -211,7 +230,8 @@ export default function Vault({ vault, lock, idleLimit }: Props) {
           </Box>
         ))}
       </Box>
-      {revealed ? (
+      <Text dimColor>{message || "Local vault · locks after 5m idle"}</Text>
+      {longReveal ? (
         <Box flexGrow={1} justifyContent="center" alignItems="center">
           <Box
             flexDirection="column"
@@ -230,7 +250,7 @@ export default function Vault({ vault, lock, idleLimit }: Props) {
             </Text>
           </Box>
         </Box>
-      ) : dialog ? (
+      ) : mode === "new" || mode === "delete" ? (
         <Box flexGrow={1} justifyContent="center" alignItems="center">
           <Box
             flexDirection="column"
@@ -242,11 +262,7 @@ export default function Vault({ vault, lock, idleLimit }: Props) {
             <Text color={green} wrap="truncate">
               {mode === "new"
                 ? "New entry · title"
-                : mode === "verify"
-                  ? "Master password to reveal " + label
-                  : mode === "delete"
-                    ? "Delete " + entry.values[0] + "?"
-                    : "Edit " + label}
+                : "Delete " + entry.values[0] + "?"}
             </Text>
             {mode !== "delete" && (
               <Text>
@@ -260,7 +276,7 @@ export default function Vault({ vault, lock, idleLimit }: Props) {
           {(!narrow || list) && (
             <Box
               flexDirection="column"
-              width={narrow ? "100%" : "38%"}
+              width={narrow ? "100%" : "40%"}
               borderStyle="single"
               borderColor={list ? green : "gray"}
               paddingX={1}
@@ -268,9 +284,10 @@ export default function Vault({ vault, lock, idleLimit }: Props) {
               <Text color={green}>
                 {category} ({entries.length})
               </Text>
+              {separator}
               {!entry && <Text dimColor>Press n to add an entry.</Text>}
               {entries.slice(offset, offset + listSize).map((e, i) => (
-                <Box key={offset + i} marginTop={1}>
+                <Box key={offset + i} marginBottom={1}>
                   <Text
                     wrap="truncate"
                     inverse={list && offset + i === item}
@@ -286,7 +303,7 @@ export default function Vault({ vault, lock, idleLimit }: Props) {
           {entry && (!narrow || !list) && (
             <Box
               flexDirection="column"
-              width={narrow ? "100%" : "58%"}
+              width={narrow ? "100%" : "57%"}
               borderStyle="single"
               borderColor={list ? "gray" : green}
               paddingX={1}
@@ -297,19 +314,25 @@ export default function Vault({ vault, lock, idleLimit }: Props) {
               <Text dimColor>
                 Field {field + 1} of {labels.length}
               </Text>
+              {separator}
               {labels.slice(start, start + capacity).map((name, i) => {
                 const active = !list && field === start + i;
                 const value = entry.values[start + i];
                 return (
-                  <Box key={name} flexDirection="column" marginTop={1}>
-                    <Text color={active ? green : "gray"}>│ {name}</Text>
+                  <Box key={name} flexDirection="column" marginBottom={1}>
+                    <Text color={active ? green : "gray"}>
+                      │ {name}
+                      {active && mode === "edit" && " · editing"}
+                    </Text>
                     <Text wrap="truncate" color={active ? green : "white"}>
                       │{" "}
-                      {!value
-                        ? "(empty)"
-                        : sensitive.has(name)
-                          ? "••••••••"
-                          : value}
+                      {active && mode === "edit"
+                        ? visibleDraft.slice(-inlineWidth) + "█"
+                        : !value
+                          ? "(empty)"
+                          : sensitive.has(name) && !(active && revealed)
+                            ? "••••••••"
+                            : value}
                     </Text>
                   </Box>
                 );
@@ -318,14 +341,16 @@ export default function Vault({ vault, lock, idleLimit }: Props) {
           )}
         </Box>
       )}
-      <Text color={green}>{message || " "}</Text>
+      {separator}
       <Text>
         {revealed
-          ? "←/→ pages · esc hide · hides after 15s"
+          ? longReveal
+            ? "←/→ pages · esc hide · hides after 15s"
+            : "esc hide · hides after 15s"
           : dialog
             ? mode === "delete"
               ? "y delete · esc cancel"
-              : "enter confirm · esc cancel"
+              : "enter save · esc cancel"
             : list
               ? "n new · d delete · j/k move · enter open"
               : "j/k move · i edit · enter reveal/hide · esc back"}

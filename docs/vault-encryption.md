@@ -30,8 +30,8 @@ be replayed, and an older backup may retain entries deleted later.
 
 Manual or idle locking drops access to the entries and clears the mutable key
 buffer. JavaScript strings, native library memory, swap, terminal recordings
-and crash dumps may retain sensitive information. Reauthentication before
-displaying a field is a UI precaution. A compromised process or root user
+and crash dumps may retain sensitive information. Anyone with access to an unlocked session can reveal fields without
+re-entering the password. A compromised process or root user
 can read unlocked data or capture the next password.
 
 There is no recovery service. Keep an encrypted backup and a strong, unique
