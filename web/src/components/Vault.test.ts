@@ -16,6 +16,6 @@ test("the demo starts locked and shows the exact public password", () => {
   const html = renderToStaticMarkup(createElement(Demo));
   expect(html).toContain("4AS4w0rd!");
   expect(html).toContain('type="password"');
-  expect(html).toContain("Unlock demo");
+  expect(html).toContain(">submit<");
   expect(html).not.toContain("Example email account");
 });

@@ -1,47 +1,47 @@
 # Linux and GrapheneOS roadmap
 
-**Today:** Hashword runs as a Node.js terminal application. The website contains a fictional demo. Desktop packages and Android builds are planned.
+I want to be able to take the vault I use in my terminal, put it on my phone and unlock it with the same master password. I don’t want to have to set up an account or run a server to do that.
 
-**Goal:** Open the same encrypted vault on Linux and GrapheneOS, offline, with one master password. Keep the website independent of real vaults. No accounts, remote recovery, telemetry or automatic sync.
+Right now the CLI works offline. The website is just a demo. Here’s what I’m working toward.
 
-## 1. Capture the existing file format
+## 1. Make sure I can still open my vault
 
-Start in `cli/src/lib/vault.ts`. Document version 1 and generate a disposable test vault containing a login, a wallet, Unicode text and empty fields. Use only fictional data and a known test password. Include fixtures with a modified nonce, ciphertext and unsupported version.
+Before I move anything over to Rust, I want a vault saved by the current CLI that I can keep testing against. I’ll put a login and a wallet in it, leave some fields empty and use a few characters outside of ASCII.
 
-**Done when:** the TypeScript tests can open the good fixture, reject each invalid one and prove that failures leave the original bytes unchanged.
+The first test is pretty simple. Can I open that file and get back exactly what I put in? Then I’ll change the nonce, ciphertext and version in separate copies. The CLI should reject each one and leave the file alone.
 
-## 2. Build the Rust vault core
+## 2. Share the vault code
 
-Create a `core/` crate. Separate file handling, cryptography and entry operations. Use maintained libsodium bindings and match version 1 exactly, including salt length, Argon2id costs, base64 variant and secretbox nonces. Keep keys inside the core and clear mutable key buffers on lock.
+I don’t want to write the encryption and file handling three times. The plan is to move that part of `cli/src/lib/vault.ts` into a Rust crate and use it from all three apps.
 
-**Done when:** the Rust and TypeScript implementations can each open, edit and reopen files saved by the other. Include wrong passwords, simultaneous edits, interrupted writes and backups in the tests.
+I’ll keep the version 1 file format and use libsodium. I should be able to edit the same file back and forth between TypeScript and Rust, even after a failed unlock or an interrupted save.
 
-## 3. Move the terminal client onto the core
+## 3. Keep the terminal UI
 
-Keep the Ink interface. First prototype a narrow Node binding to Rust with opaque vault handles. Expose summaries and individual fields as needed. Keep the existing TypeScript implementation as a reference until compatibility tests pass.
+I like the way the CLI works now. I want to keep Ink and change what happens underneath it when you unlock, edit or save something.
 
-**Done when:** the CLI can create, unlock, edit, reveal, save and lock a test vault offline through Rust. Confirm no key material appears in console output or errors.
+I’ll try a Node binding that lets Ink ask Rust for a field while the key stays in Rust. I’ll keep the TypeScript implementation around until both versions can read each other’s files and catch conflicting edits.
 
-## 4. Ship the Linux desktop preview
+## 4. Run Hashword on Linux
 
-Build a React interface in `app/` using Tauri 2. Connect it to the same Rust crate through a small set of allowed commands. Keep keyboard navigation, masked fields and manual locking. Lock on idle and screen lock. Start with an AppImage, then evaluate DEB and RPM packages.
+I want to install Hashword on a clean Linux machine, point it at the vault I already have and use it without installing Node.js.
 
-**Done when:** the packaged app runs on a clean Linux system without a Node.js installation, opens a CLI-created vault and refuses to overwrite newer changes.
+I’ll start with Tauri and an AppImage. The first things I want to try are navigating with just the keyboard, locking the screen with a field open and editing the same vault from the CLI and desktop at the same time.
 
-## 5. Build the GrapheneOS preview
+## 5. Put it on my phone
 
-Adapt the interface for touch and Android lifecycle events. Store the vault in app-private storage excluded from automatic backups. Omit the Internet permission, avoid Google Play Services dependencies, block screenshots on sensitive screens and lock on backgrounding. Keep the signing key backed up separately from vault data.
+I want to install an APK on GrapheneOS, turn on airplane mode and open my vault. The app shouldn’t need Google Play Services or Internet permission.
 
-**Done when:** a signed APK installs and upgrades on a GrapheneOS test device, works in airplane mode, and returns to a locked screen after switching apps or restarting. Inspect the final manifest and test the on-device backup policy.
+I’ll keep the file in app-private storage, exclude it from automatic backups and block screenshots of sensitive screens. I also want to check that switching apps locks the vault and that installing a signed update keeps the file intact.
 
-## 6. Verify portable backups
+## 6. Move a vault between devices
 
-Support user-initiated encrypted export and import. Validate a copy before replacing any file. Preserve the previous vault on cancellation or failure. When two copies diverge, require an explicit choice and retain both until the user decides.
+What happens if I change a password on my phone and add a wallet on my computer before I copy the file back? I want to keep both copies until I decide which one to use.
 
-**Done when:** a Linux → GrapheneOS → Linux round trip preserves entries and encrypted backups restore on a fresh device.
+I’ll test the full trip from Linux to GrapheneOS and back, then restore an encrypted backup on a fresh device. Cancelling an import or picking a bad file should leave the original untouched.
 
-## 7. Review security and publish releases
+## 7. Publish signed builds
 
-Document the remaining risks, review packaging and signing, and arrange an independent security review before release.
+Before I put out the Linux and GrapheneOS builds, I want an independent security review of how Hashword opens, saves and locks a vault.
 
-**Done when:** release blockers are resolved and signed Linux and GrapheneOS builds ship with verification and restore instructions.
+I’ll address anything that blocks release, document the remaining risks and publish the signed builds with instructions for verifying the download and restoring a backup.

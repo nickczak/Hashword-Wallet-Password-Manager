@@ -1,92 +1,74 @@
 .roadmap {
+  position: relative;
   max-width: 68rem;
-  margin: 1rem auto 5rem;
-  color: #b7bdb8;
+  height: clamp(44rem, 88vh, 62rem);
+  margin: 2.5rem auto 4rem;
 }
-.roadmap h1 {
-  font-size: clamp(1.55rem, 4vw, 2.3rem);
-  font-weight: 600;
-  letter-spacing: -0.05em;
-  color: white;
+.roadmap svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 2;
 }
-.map-layout {
-  display: grid;
-  grid-template-columns: 3fr 2fr;
-  gap: 5%;
-  margin-top: 2rem;
-}
-.map-row {
-  display: flex;
-  justify-content: space-around;
-}
-.map-row button {
-  width: 46%;
-  border: 1px solid #444d46;
-  border-radius: 0.5rem;
-  background: #0c100d;
-  padding: 0.7rem 0.25rem;
-  color: #eff2ee;
+.map-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: min(46%, 15rem);
+  padding: 0.65rem 0.25rem;
+  background: #090e0a;
+  border: 1px solid #526857;
+  border-radius: 0.4rem;
+  color: #e5ede6;
   cursor: pointer;
 }
-.roadmap small {
+.map-node small {
   display: block;
-  font-size: 0.68rem;
+  color: #a3b7a7;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: #a2afa5;
   margin-bottom: 0.2rem;
 }
-.map-row button:hover,
-.map-row button[aria-pressed="true"] {
-  border-color: #39ff14;
-  background: #0b1a09;
-}
-.map-row:first-child small,
-.map-row button[aria-pressed="true"] small,
-.map-detail small {
+.map-node:nth-of-type(-n + 2) small,
+.map-node:hover small {
   color: #39ff14;
 }
-.map-side {
-  position: sticky;
-  top: 2rem;
-  align-self: start;
+.map-node:first-of-type {
+  background: #10200f;
 }
-.map-detail {
-  padding: 1.4rem;
-  border: 1px solid #29322b;
-  border-radius: 0.6rem;
+.map-node:nth-of-type(2),
+.map-node:is(:hover, :focus-visible) {
+  border-color: #39ff14;
+  box-shadow: 0 0 1.2rem #39ff1415;
+}
+.roadmap dialog {
+  margin: auto;
+  width: min(90vw, 32rem);
   background: #090c0a;
+  border: 1px solid #526857;
+  color: #c2cec4;
+}
+.roadmap dialog::backdrop {
+  background: #000b;
+}
+.roadmap article {
+  padding: 1.5rem;
   overflow-wrap: anywhere;
-  line-height: 1.8;
 }
-.map-detail h2 {
-  font-size: 1.25rem;
-  line-height: 1.4;
-  color: white;
-  margin: 0.6rem 0;
+.roadmap h2,
+.roadmap form button {
+  color: #39ff14;
 }
-.map-detail h3 {
-  color: white;
-  border-top: 1px solid #29322b;
+.roadmap p,
+.roadmap form {
   margin-top: 1rem;
-  padding-top: 1rem;
-  font-weight: bold;
 }
-.map-mobile {
-  display: none;
+.roadmap form button {
+  cursor: pointer;
+  text-decoration: underline;
 }
-@media (max-width: 760px) {
-  .map-layout,
-  .map-mobile {
-    display: block;
-  }
-  .map-mobile {
-    margin-top: 0.7rem;
-  }
-  .map-side {
-    display: none;
-  }
-  .map-row:has(button:only-child) button {
-    width: 75%;
+@media (max-width: 560px) {
+  .map-node {
+    font-size: clamp(13px, 3.5vw, 15px);
   }
 }

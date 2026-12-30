@@ -1,110 +1,92 @@
 "use client";
 
-import { useState, Fragment } from "react";
+import { useState, useRef } from "react";
 import "./roadmap.css";
 
-type Milestone = { title: string; body: string; goal: string };
-const rows = [
-  ["Offline CLI + demo"],
-  ["Vault format tests"],
-  ["Rust vault core"],
-  ["CLI integration"],
-  ["Linux desktop", "GrapheneOS"],
-  ["Portable backups"],
-  ["Reviewed release"],
+type Milestone = { title: string; paragraphs: string[] };
+// Horizontal positions are percentages. Each row has an equal vertical gap.
+const nodes = [
+  { label: "Offline CLI + demo", x: 50, row: 0, parents: [] },
+  { label: "Vault format tests", x: 31, row: 1, parents: [0] },
+  { label: "Rust vault core", x: 65, row: 2, parents: [1] },
+  { label: "CLI integration", x: 46, row: 3, parents: [2] },
+  { label: "Linux desktop", x: 24, row: 4, parents: [3] },
+  { label: "GrapheneOS", x: 76, row: 4, parents: [3] },
+  { label: "Vault transfers", x: 58, row: 5, parents: [4, 5] },
+  { label: "Signed builds", x: 39, row: 6, parents: [6] },
 ];
 
 export default function Roadmap({ milestones }: { milestones: Milestone[] }) {
-  const [selected, setSelected] = useState(1);
+  const [selected, setSelected] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
   const steps = [
     {
-      title: "Offline CLI and browser demo",
-      body: "Create an encrypted vault from the terminal or explore the interface with fictional data in the browser.",
-      goal: "the CLI saves and reopens a local vault and the demo runs independently.",
+      title: "What works today",
+      paragraphs: [
+        "I can run hashword in my terminal, unlock my vault once and get to my passwords and wallets offline.",
+        "The website lets you try the interface with Neil Martini’s logins. It can’t open the file on your computer.",
+      ],
     },
     ...milestones,
   ];
   const step = steps[selected];
-  const detail = (
-    <section className="map-detail" aria-live="polite">
-      <small>
-        Milestone {selected + 1} / {steps.length}
-      </small>
-      <h2>{step.title}</h2>
-      <p>{step.body}</p>
-      <h3>{selected === 0 ? "Complete" : "Done when"}</h3>
-      <p>{step.goal[0].toUpperCase() + step.goal.slice(1)}</p>
-    </section>
-  );
   return (
-    <div className="roadmap">
-      <h1>Linux and GrapheneOS roadmap</h1>
-      <p>
-        One encrypted vault, offline on both platforms. Select a milestone to
-        see how we’ll verify it.
-      </p>
-      <div className="map-layout">
-        <div role="group" aria-label="Milestones in development order">
-          {rows.map((row, i) => {
-            const fork = row.length === 2;
-            const join = rows[i - 1]?.length === 2;
-            const start = rows.slice(0, i).flat().length;
+    <div
+      className="roadmap"
+      role="group"
+      aria-label="Linux and GrapheneOS roadmap"
+    >
+      <svg aria-hidden="true" viewBox="0 0 100 6" preserveAspectRatio="none">
+        {nodes.map(({ x, row, parents }) =>
+          parents.map((parent) => {
+            const from = nodes[parent];
+            const mid = (row + from.row) / 2;
             return (
-              <Fragment key={row[0]}>
-                {i > 0 && (
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 100 36"
-                    preserveAspectRatio="none"
-                    width="100%"
-                    height="36"
-                  >
-                    <path
-                      vectorEffect="non-scaling-stroke"
-                      fill="none"
-                      stroke={i === 1 ? "#39ff14" : "#586358"}
-                      strokeWidth="1.5"
-                      d={
-                        fork
-                          ? "M50 0V18H25V36 M50 18H75V36"
-                          : join
-                            ? "M25 0V18H75V0 M50 18V36"
-                            : "M50 0V36"
-                      }
-                    />
-                  </svg>
-                )}
-                <div className="map-row">
-                  {row.map((label, j) => {
-                    const id = start + j;
-                    return (
-                      <button
-                        key={label}
-                        type="button"
-                        aria-pressed={selected === id}
-                        onClick={() => setSelected(id)}
-                      >
-                        <small>
-                          {id === 0
-                            ? "✓ Complete"
-                            : id === 1
-                              ? "Up next"
-                              : "Planned"}
-                        </small>
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-                {selected >= start && selected < start + row.length && (
-                  <div className="map-mobile">{detail}</div>
-                )}
-              </Fragment>
+              <path
+                key={parent + "-" + row + "-" + x}
+                d={`M ${from.x} ${from.row} C ${from.x} ${mid + 0.16}, ${x} ${mid - 0.16}, ${x} ${row}`}
+                vectorEffect="non-scaling-stroke"
+                stroke={parent === 0 ? "#39ff14" : "#607c65"}
+              />
             );
-          })}
-        </div>
-        <div className="map-side">{detail}</div>
-      </div>
+          }),
+        )}
+      </svg>
+      {nodes.map(({ label, x, row }, id) => (
+        <button
+          className="map-node"
+          key={label}
+          type="button"
+          style={{ left: x + "%", top: (row / 6) * 100 + "%" }}
+          aria-haspopup="dialog"
+          onClick={() => {
+            setSelected(id);
+            dialog.current?.showModal();
+          }}
+        >
+          <small>
+            {id === 0 ? "✓ Complete" : id === 1 ? "Up next" : "Planned"}
+          </small>
+          {label}
+        </button>
+      ))}
+      <dialog
+        ref={dialog}
+        aria-labelledby="step-title"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialog.current?.close();
+        }}
+      >
+        <article>
+          <h2 id="step-title">{step.title}</h2>
+          {step.paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+          <form method="dialog">
+            <button>Close</button>
+          </form>
+        </article>
+      </dialog>
     </div>
   );
 }

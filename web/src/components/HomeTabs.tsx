@@ -4,10 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const sections = {
-  demo: "/",
+  terminal: "/",
   readme: "/readme/",
   documentation: "/docs/",
   roadmap: "/roadmap/",
+};
+
+const projectLinks = {
+  repo: "https://github.com/nickczak/Hashword-Wallet-Password-Manager",
+  github: "https://github.com/nickczak",
+  linkedin: "https://www.linkedin.com/in/nicholas-sobchak/",
 };
 
 export default function HomeTabs() {
@@ -16,10 +22,10 @@ export default function HomeTabs() {
     ? sections.documentation
     : pathname;
   return (
-    <header className="flex w-full flex-wrap items-center gap-x-6 gap-y-4 border-b border-neutral-800 px-5 py-4 sm:px-8">
+    <header className="sticky top-0 z-50 bg-black flex w-full text-sm leading-relaxed flex-wrap items-center gap-x-6 gap-y-4 border-b border-neutral-800 px-5 py-4 sm:px-8">
       <nav
         aria-label="Main navigation"
-        className="flex flex-wrap gap-x-4 gap-y-2 sm:gap-x-7"
+        className="flex flex-wrap gap-x-3 gap-y-2 sm:gap-x-7"
       >
         {Object.entries(sections).map(([section, href]) => (
           <Link
@@ -34,17 +40,19 @@ export default function HomeTabs() {
       </nav>
       <nav
         aria-label="Project links"
-        className="ml-auto flex items-center gap-2"
+        className="ml-auto flex min-h-[26px] items-center gap-4"
       >
-        <a
-          href="https://github.com/nickczak/Hashword-Wallet-Password-Manager"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-sm border border-terminal-accent/40 bg-terminal-accent/5 px-3 py-1 text-xs text-terminal-accent transition-colors hover:bg-terminal-accent hover:text-black focus-visible:outline focus-visible:outline-offset-4"
-          aria-label="Hashword repository on GitHub (opens in a new tab)"
-        >
-          repo <span aria-hidden="true">↗</span>
-        </a>
+        {Object.entries(projectLinks).map(([label, href]) => (
+          <a
+            key={label}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="whitespace-nowrap text-neutral-400 hover:text-terminal-accent focus-visible:outline focus-visible:outline-offset-4"
+          >
+            {label} <span aria-hidden="true">↗</span>
+          </a>
+        ))}
       </nav>
     </header>
   );

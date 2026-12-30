@@ -1,8 +1,5 @@
-import Content from "@/content/security.md";
-import Reference from "@/components/Reference";
-
-export const metadata = { title: "Security | Hashword" };
+import LegacyDocsLink from "../LegacyDocsLink";
 
 export default function Page() {
-  return <Reference section="security" content={Content} />;
+  return <LegacyDocsLink section="security" />;
 }

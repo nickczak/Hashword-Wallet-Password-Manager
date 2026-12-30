@@ -1,10 +1,10 @@
 # Quickstart
 
-Create an offline vault, save a test login, then lock and reopen it. To explore the interface without installing anything, open the [browser demo](/) and enter `4AS4w0rd!`.
+Try the [terminal](/) with `4AS4w0rd!`. That’s Neil Martini’s demo vault. Yours stays on your machine.
 
 ## Run the CLI
 
-Install Node.js 22 or newer and Git. In a terminal, clone the repository and start the CLI.
+You’ll need Git and Node.js 22 or newer.
 
 ```sh
 git clone https://github.com/nickczak/Hashword-Wallet-Password-Manager.git
@@ -15,26 +15,28 @@ npm run dev
 
 ## Create your vault
 
-Choose a unique master password of at least 16 characters. Press **Enter** to create the encrypted file at `~/.hashword/vault`. Read the recovery notice and press **Enter** to select **OK**.
+Pick a unique master password. At least 16 characters. Press **Enter**, read the warning and select **OK**.
 
-If you already have a vault, Hashword asks for its master password. There’s no reset option. You can reopen the notice with **Ctrl+P** while unlocked.
+Hashword saves your vault at `~/.hashword/vault`. You’ll enter the password once per session.
 
-## Save a test login
+**Forget it and you’re locked out.** There’s no reset link. **Ctrl+P** brings the warning back up.
 
-1. Press **P** for passwords, then **N** to add an entry.
-2. Enter `example.com` as the title and press **Enter**.
-3. Open the entry, select the password field and press **I**. Type a fictional password and press **Enter** to save.
-4. Press **Enter** on the masked field to reveal it for up to 15 seconds. Press **Esc** to hide it sooner.
+## Add a login
+
+1. Press **P** for passwords, then **N** for a new entry.
+2. Type `quickquill.ink` and press **Enter**.
+3. Open the entry. Select Password, press **I** to edit and **Enter** to save.
+4. Press **Enter** to reveal it for 15 seconds. **Esc** hides it early.
 
 ## Lock and reopen
 
-Press **Ctrl+L** to lock the vault. Unlock it with your master password and check that the test login is still there. Press **Ctrl+Q** to exit.
+**Ctrl+L** locks the vault. Enter your master password to get back in. **Ctrl+Q** quits.
 
-Before moving the vault to another device, read [Backups and recovery](/docs/security/#backups-and-recovery).
+[Back up the file](#backups-and-recovery) before you need it.
 
 ## Install the command
 
-To launch Hashword from any directory, run these commands from the same `cli` directory after quitting.
+Quit the CLI. From `cli/`, run the following to use `hashword` anywhere.
 
 ```sh
 npm run build

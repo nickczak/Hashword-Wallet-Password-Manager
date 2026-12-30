@@ -1,5 +1,4 @@
 import HomeTabs from "@/components/HomeTabs";
-import Footer from "@/components/Footer";
 import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -18,12 +17,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistMono.variable} h-full antialiased`}>
-      <body className="flex min-h-dvh flex-col font-mono text-sm leading-relaxed text-terminal-accent">
+      <body className="flex min-h-dvh flex-col font-mono text-[0.9375rem] lg:text-base leading-relaxed text-terminal-accent">
         <HomeTabs />
         <main id="main-content" className="relative w-full px-5 py-6 sm:px-8">
           {children}
         </main>
-        <Footer />
       </body>
     </html>
   );

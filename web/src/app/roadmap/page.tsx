@@ -8,11 +8,11 @@ export default function Page() {
     .split(/^## \d+\. /m)
     .slice(1)
     .map((section) => {
-      const [title, body, goal] = section
+      const [title, ...paragraphs] = section
         .trim()
         .replaceAll("`", "")
-        .split(/\n\n(?:\*\*Done when:\*\* )?/);
-      return { title, body, goal };
+        .split(/\n\n/);
+      return { title, paragraphs };
     });
   return <Roadmap milestones={milestones} />;
 }
