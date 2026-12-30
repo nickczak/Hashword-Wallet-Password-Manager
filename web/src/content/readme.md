@@ -1,40 +1,33 @@
-# Hashword README
+# An offline wallet & password manager for your computer
 
-Hashword is an experimental terminal password and wallet manager. The CLI works offline after installation. Use fictional data while the project is under review.
+Hashword keeps your logins and wallet details together in one encrypted file on your computer. Open it in your terminal and use it offline. You don’t need an account or an internet connection.
 
-## Platform status
+## Try the demo
 
-**Available today:** the TypeScript CLI and this browser demo. The CLI stores one encrypted file locally. No account, server or cloud sync is required.
+Open the **demo** tab and enter `4AS4w0rd!` to explore Neil Martini’s fictional vault. Select **quickquill.ink**, open the password field and enter the same demo password to reveal it. Switch to **Wallets** to see how a wallet entry is organized.
 
-**Planned:** a shared Rust vault core, a Linux desktop app and a signed Android APK for GrapheneOS. See the roadmap for milestones. There are no native app downloads yet.
+You can edit the examples and choose **reset demo** to start over. The website can’t open your local vault or save changes to it.
 
-## Install from source
+## What you can keep in your vault
 
-Install Node.js 22 or newer and Git, then run these commands in a terminal.
+- **Passwords** group a website, username, email and password with recovery codes, a one-time password secret and notes.
+- **Wallets** group a network, public address and wallet type with private keys, recovery phrases, passphrases, PINs and notes.
 
-```sh
-git clone https://github.com/nickczak/Hashword-Wallet-Password-Manager.git
-cd Hashword-Wallet-Password-Manager/cli
-npm ci
-npm run build
-npm link
-hashword
-```
+## Use Hashword in your terminal
 
-To run without installing a global command, use `npm start` after the build.
+Choose a master password of at least 16 characters when you create your vault. You only need to enter it once per session.
 
-## Create your first vault
+- **Find an entry.** Press **P** for passwords or **W** for wallets. Move with the arrow keys or **J / K**, then press **Enter** to open an entry.
+- **Add or edit.** Press **N** to create an entry. Give it a title, then select a field and press **I** to edit. **Enter** saves your change and **Esc** cancels it.
+- **Reveal a secret.** Press **Enter** on a masked field to see it for up to 15 seconds. Press **Esc** to hide it sooner.
+- **Lock up.** Press **Ctrl+L** before stepping away or **Ctrl+Q** to quit. Hashword also locks automatically after five minutes of inactivity.
 
-Choose a unique master password of at least 16 characters. Enter it once per session. Hashword saves your encrypted vault at `~/.hashword/vault`. Later launches ask you to unlock that file.
+## Back up your vault
 
-## Keyboard controls
+With Hashword closed, copy `~/.hashword/vault` to a secure backup location. You’ll need your original master password to open the backup. **If you forget it, there’s no password reset.** Press **Ctrl+P** in an unlocked vault to reread the recovery notice.
 
-- **P / W** switch between passwords and wallets.
-- **N** adds a new entry. Give it a title and press Enter.
-- **J / K** or the arrow keys move through entries and fields.
-- **Enter** opens an entry. Press it on a masked field to reveal the value for up to 15 seconds without retyping your password.
-- **I** edits the selected field. Enter saves and Escape cancels.
-- **D** in the list asks for confirmation before deleting one entry.
-- **Ctrl+L** locks the vault. **Ctrl+Q** quits.
+## Get Hashword
 
-The online demo has its own sample entries. Enter `4AS4w0rd!` to unlock it and reveal fictional values. Nothing you enter there transfers to the CLI.
+The terminal app is available now. Follow the [installation instructions on GitHub](https://github.com/nickczak/Hashword-Wallet-Password-Manager#run-the-cli) to run it on your computer.
+
+Linux desktop and GrapheneOS apps are planned. The **roadmap** tab covers what’s next.

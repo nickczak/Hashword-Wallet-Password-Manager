@@ -34,8 +34,14 @@ Adapt the interface for touch and Android lifecycle events. Store the vault in a
 
 **Done when:** a signed APK installs and upgrades on a GrapheneOS test device, works in airplane mode, and returns to a locked screen after switching apps or restarting. Inspect the final manifest and test the on-device backup policy.
 
-## 6. Verify portable backups and release safety
+## 6. Verify portable backups
 
 Support user-initiated encrypted export and import. Validate a copy before replacing any file. Preserve the previous vault on cancellation or failure. When two copies diverge, require an explicit choice and retain both until the user decides.
 
-**Done when:** a Linux → GrapheneOS → Linux round trip preserves entries and encrypted backups restore on a fresh device. Document the remaining risks, review packaging and signing, and arrange an independent security review before recommending real credentials.
+**Done when:** a Linux → GrapheneOS → Linux round trip preserves entries and encrypted backups restore on a fresh device.
+
+## 7. Review security and publish releases
+
+Document the remaining risks, review packaging and signing, and arrange an independent security review before release.
+
+**Done when:** release blockers are resolved and signed Linux and GrapheneOS builds ship with verification and restore instructions.

@@ -1,0 +1,220 @@
+.reference {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 48rem);
+  gap: clamp(2rem, 6vw, 6rem);
+  max-width: 78rem;
+  margin: 1rem auto 5rem;
+  color: #b7bdb8;
+}
+.reference aside {
+  position: sticky;
+  top: 1.5rem;
+  align-self: start;
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+  font-size: 0.8125rem;
+}
+.reference summary {
+  cursor: pointer;
+  color: #e4e7e4;
+  margin-bottom: 0.8rem;
+}
+.ref-search {
+  position: relative;
+}
+.ref-search input {
+  width: 100%;
+  border: 1px solid #343a35;
+  background: #0d100e;
+  border-radius: 0.4rem;
+  padding: 0.6rem 0.8rem;
+}
+.ref-search kbd {
+  position: absolute;
+  right: 0.6rem;
+  top: 0.55rem;
+  color: #9caa9c;
+  pointer-events: none;
+}
+.reference nav {
+  margin-top: 1.4rem;
+}
+.reference nav div + div {
+  margin-top: 1.5rem;
+}
+.reference nav a {
+  display: block;
+  padding: 0.4rem 0.8rem;
+  border-left: 1px solid #303730;
+}
+.reference nav strong {
+  display: block;
+  padding-left: 0;
+  font-weight: bold;
+  color: white;
+  border: 0;
+  margin-bottom: 0.3rem;
+}
+.reference nav a:hover,
+.reference nav a[aria-current] {
+  color: #39ff14;
+  border-color: currentColor;
+}
+.reference nav a[aria-current="location"] {
+  background: #0c180b;
+}
+.reference article {
+  min-width: 0;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.ref-crumb {
+  color: #92a092;
+  font-size: 0.78rem;
+}
+.ref-crumb span {
+  margin: 0 0.55rem;
+  color: #586358;
+}
+.reference h1,
+.reference h2,
+.reference h3 {
+  color: #f5f7f5;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.reference h1 {
+  font-size: clamp(1.9rem, 4vw, 2.65rem);
+  letter-spacing: -0.055em;
+  margin: 1rem 0;
+}
+.reference h1 + p {
+  font-size: 1rem;
+}
+.reference h2 {
+  font-size: 1.3rem;
+  margin: 2.6rem 0 1rem;
+  padding-top: 1.9rem;
+  border-top: 1px solid #272d28;
+  scroll-margin-top: 1rem;
+}
+.reference h2 a:hover::after,
+.reference h2 a:focus-visible::after {
+  content: " #";
+  color: #39ff14;
+}
+.reference h3 {
+  margin-top: 1.5rem;
+}
+.reference p,
+.reference li {
+  margin: 0.7rem 0;
+}
+.reference strong {
+  color: #f0f3f0;
+}
+.reference ul,
+.reference ol {
+  padding-left: 1.5rem;
+  list-style: disc;
+}
+.reference ol {
+  list-style: decimal;
+}
+.reference li::marker,
+.reference p a,
+.ref-next {
+  color: #39ff14;
+}
+.reference :not(pre) > code {
+  background: #171c18;
+  color: #dbebda;
+  padding: 0.12em 0.35em;
+  border-radius: 0.2rem;
+}
+.reference blockquote {
+  border-left: 2px solid #39ff14;
+  padding: 0.35rem 1rem;
+  background: #091009;
+  margin: 1.3rem 0;
+}
+.ref-code {
+  margin: 1.25rem 0;
+  background: #0b0e0c;
+  border: 1px solid #2b322c;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+.ref-code > div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #262c26;
+  padding: 0.5rem 1rem;
+  font-size: 0.75rem;
+}
+.ref-code button {
+  color: #39ff14;
+  cursor: pointer;
+}
+.ref-code pre {
+  overflow-x: auto;
+  padding: 1rem;
+  color: #dbf3d7;
+  font-size: 0.82rem;
+}
+.ref-next {
+  display: flex;
+  gap: 1rem;
+  text-align: right;
+  border-top: 1px solid #272d28;
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+}
+
+.ref-outline {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .reference {
+    grid-template-columns: 14rem minmax(0, 48rem) 13rem;
+    gap: clamp(2rem, 4vw, 4rem);
+    max-width: 83rem;
+  }
+  .reference .ref-inline-topic {
+    display: none;
+  }
+  .ref-outline {
+    display: block;
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .ref-outline nav {
+    margin-top: 0;
+  }
+  .reference article {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@media (min-width: 761px) {
+  .reference summary {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .reference {
+    display: block;
+    margin-top: 0;
+  }
+  .reference aside {
+    position: static;
+    max-height: none;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid #272d28;
+  }
+  .reference nav {
+    max-height: 35svh;
+    overflow-y: auto;
+    margin: 0.75rem 0;
+  }
+}

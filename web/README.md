@@ -4,7 +4,8 @@ Static Next.js website with a browser-only demo. It requires no backend,
 database, accounts or environment variables. The website renders these documents directly:
 
 - [README and installation](src/content/readme.md)
-- [Local CLI API](src/content/api.md)
+- [Quickstart](src/content/quickstart.md)
+- [Vault reference](src/content/api.md)
 - [Security overview](src/content/security.md)
 - [Linux and GrapheneOS roadmap](src/content/roadmap.md)
 

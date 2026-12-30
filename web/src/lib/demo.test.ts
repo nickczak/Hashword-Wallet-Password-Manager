@@ -18,13 +18,13 @@ test("editing is temporary, cancelable and isolated by entry", () => {
     draft: "new",
   };
   expect(selection(control(edit, "Escape")).current[1]).toBe(
-    "alex@example.com",
+    "neil.martini@example.com",
   );
   const saved = control(edit, "Enter");
   expect(selection(saved).current[1]).toBe("new");
-  expect(selection(initialVault).current[1]).toBe("alex@example.com");
+  expect(selection(initialVault).current[1]).toBe("neil.martini@example.com");
   expect(selection(control(saved, "w")).entry.fields).toHaveLength(9);
   expect(selection(control(control(saved, "Escape"), "j")).current[1]).toBe(
-    "alex-demo",
+    "neil-martini",
   );
 });

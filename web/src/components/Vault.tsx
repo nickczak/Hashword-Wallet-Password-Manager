@@ -72,9 +72,6 @@ export default function Vault({ onLock }: { onLock: () => void }) {
           </button>
         ))}
       </nav>
-      <p className="mb-3 text-neutral-400">
-        Sample data only · never enter real secrets · edits reset when you leave
-      </p>
       {prompt ? (
         <div className="grid min-h-80 place-items-center">
           <section

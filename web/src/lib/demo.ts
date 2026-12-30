@@ -8,7 +8,7 @@ function login(title: string, username: string, site: string): Entry {
     title,
     fields: [
       ["Username", username],
-      ["Email", "alex@example.com"],
+      ["Email", "neil.martini@example.com"],
       ["Password", "example-only", true],
       ["Website", "https://" + site],
       ["One-time password secret", "", true],
@@ -36,9 +36,9 @@ function wallet(name: string): Entry {
 export const initialVault = {
   groups: [
     [
-      login("Example email account", "alex@example.com", "example.com"),
-      login("Example source control login", "alex-demo", "code.example.com"),
-      login("Example banking login", "alex", "bank.example.com"),
+      login("Example email account", "neil.martini@example.com", "example.com"),
+      login("quickquill.ink", "neil-martini", "quickquill.ink"),
+      login("onthemoney.site", "neilmartini", "onthemoney.site"),
     ],
     [wallet("primary"), wallet("savings")],
   ],

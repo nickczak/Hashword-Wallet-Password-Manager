@@ -35,4 +35,4 @@ re-entering the password. A compromised process or root user
 can read unlocked data or capture the next password.
 
 There is no recovery service. Keep an encrypted backup and a strong, unique
-master password. This is experimental software. Use fictional data only.
+master password.

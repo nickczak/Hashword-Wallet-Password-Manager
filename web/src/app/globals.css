@@ -52,13 +52,24 @@ body {
 .vault .field[data-current] { border-color: #39ff14; }
 .vault footer button:disabled { color: #919991; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .demo-command {
-    overflow: hidden;
-    width: 8ch;
-    box-shadow: 1ch 0 currentColor;
-    animation: type-command 680ms steps(8), hide-cursor 1s step-end forwards;
-  }
+.demo-terminal {
+  --typing-time: 680ms;
+  --launch-time: calc(var(--typing-time) + 1s);
+}
+
+.demo-command {
+  overflow: hidden;
+  width: 8ch;
+  box-shadow: 1ch 0 currentColor;
+  animation: type-command var(--typing-time) steps(8), hide-cursor var(--launch-time) step-end forwards;
+}
+
+.demo-output {
+  animation: show-output var(--launch-time) step-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-terminal { --typing-time: 0ms; }
 }
 
 @keyframes type-command {
@@ -67,4 +78,9 @@ body {
 
 @keyframes hide-cursor {
   to { box-shadow: none; }
+}
+
+@keyframes show-output {
+  from { visibility: hidden; }
+  to { visibility: visible; }
 }

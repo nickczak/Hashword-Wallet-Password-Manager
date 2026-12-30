@@ -13,12 +13,14 @@ type Mode = "list" | "detail" | "new" | "edit" | "delete";
 
 interface Props {
   vault: LocalVault;
+  newlyCreated: boolean;
   lock: () => void;
   idleLimit: number;
 }
 
-export default function Vault({ vault, lock, idleLimit }: Props) {
+export default function Vault({ vault, newlyCreated, lock, idleLimit }: Props) {
   const { columns, rows } = useWindowSize();
+  const [showNotice, setShowNotice] = useState(newlyCreated);
   const [category, setCategory] = useState<Category>("Passwords");
   const [item, setItem] = useState(0);
   const [field, setField] = useState(0);
@@ -72,6 +74,15 @@ export default function Vault({ vault, lock, idleLimit }: Props) {
       return lock();
     deadline.current = Date.now() + idleLimit;
     timer.current?.refresh();
+    if (key.ctrl && input === "p") {
+      setRevealed(false);
+      setShowNotice(true);
+      return;
+    }
+    if (showNotice) {
+      if (key.return) setShowNotice(false);
+      return;
+    }
     if (key.ctrl || key.meta) return;
     setMessage("");
     if (revealed && (key.leftArrow || key.rightArrow)) {
@@ -174,6 +185,42 @@ export default function Vault({ vault, lock, idleLimit }: Props) {
     }
   });
 
+  if (showNotice) {
+    return (
+      <Box
+        width={columns}
+        height={rows}
+        alignItems="center"
+        justifyContent="center"
+      >
+        <Box
+          width={Math.min(columns, 58)}
+          flexDirection="column"
+          borderStyle="single"
+          borderColor={green}
+          paddingX={1}
+        >
+          <Text bold color={green}>
+            Vault recovery
+          </Text>
+          <Box marginY={1} flexDirection="column">
+            <Text>
+              Hashword cannot reset your master password. If you forget it, you
+              lose access to your vault.
+            </Text>
+            <Text>
+              Keep a secure backup of your encrypted vault file. You still need
+              your master password to open it.
+            </Text>
+          </Box>
+          <Box justifyContent="center">
+            <Text bold color="black" backgroundColor={green}>{"   OK   "}</Text>
+          </Box>
+        </Box>
+      </Box>
+    );
+  }
+
   const narrow = columns < 68;
   const capacity = Math.max(1, Math.floor((rows - 13) / 3));
   const start = Math.max(0, field - capacity + 1);
@@ -230,7 +277,10 @@ export default function Vault({ vault, lock, idleLimit }: Props) {
           </Box>
         ))}
       </Box>
-      <Text dimColor>{message || "Local vault · locks after 5m idle"}</Text>
+      <Text dimColor>
+        {message ||
+          "Local vault · locks after 5m idle · ctrl+p recovery notice"}
+      </Text>
       {longReveal ? (
         <Box flexGrow={1} justifyContent="center" alignItems="center">
           <Box

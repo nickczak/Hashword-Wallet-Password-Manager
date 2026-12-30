@@ -1,0 +1,92 @@
+.roadmap {
+  max-width: 68rem;
+  margin: 1rem auto 5rem;
+  color: #b7bdb8;
+}
+.roadmap h1 {
+  font-size: clamp(1.55rem, 4vw, 2.3rem);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  color: white;
+}
+.map-layout {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 5%;
+  margin-top: 2rem;
+}
+.map-row {
+  display: flex;
+  justify-content: space-around;
+}
+.map-row button {
+  width: 46%;
+  border: 1px solid #444d46;
+  border-radius: 0.5rem;
+  background: #0c100d;
+  padding: 0.7rem 0.25rem;
+  color: #eff2ee;
+  cursor: pointer;
+}
+.roadmap small {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #a2afa5;
+  margin-bottom: 0.2rem;
+}
+.map-row button:hover,
+.map-row button[aria-pressed="true"] {
+  border-color: #39ff14;
+  background: #0b1a09;
+}
+.map-row:first-child small,
+.map-row button[aria-pressed="true"] small,
+.map-detail small {
+  color: #39ff14;
+}
+.map-side {
+  position: sticky;
+  top: 2rem;
+  align-self: start;
+}
+.map-detail {
+  padding: 1.4rem;
+  border: 1px solid #29322b;
+  border-radius: 0.6rem;
+  background: #090c0a;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+.map-detail h2 {
+  font-size: 1.25rem;
+  line-height: 1.4;
+  color: white;
+  margin: 0.6rem 0;
+}
+.map-detail h3 {
+  color: white;
+  border-top: 1px solid #29322b;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  font-weight: bold;
+}
+.map-mobile {
+  display: none;
+}
+@media (max-width: 760px) {
+  .map-layout,
+  .map-mobile {
+    display: block;
+  }
+  .map-mobile {
+    margin-top: 0.7rem;
+  }
+  .map-side {
+    display: none;
+  }
+  .map-row:has(button:only-child) button {
+    width: 75%;
+  }
+}

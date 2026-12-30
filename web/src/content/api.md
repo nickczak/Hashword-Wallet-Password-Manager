@@ -1,25 +1,12 @@
-# Local vault API
+# Vault reference
 
-Hashword exposes an internal TypeScript module in `cli/src/lib/vault.ts`. The website is static. There is no HTTP API, account login, token, or remote vault endpoint. The browser demo uses separate fictional records.
+Create, unlock and edit a Hashword vault from the terminal application. This reference covers the internal TypeScript module in `cli/src/lib/vault.ts`.
 
-## Open or create a vault
+The CLI works offline. There are no HTTP endpoints, access tokens or cloud accounts. The browser demo uses separate fictional data.
 
-```ts
-openVault(path: string, password: string, creating: boolean): Promise<LocalVault>
-```
+## Quickstart
 
-The CLI passes `vaultPath`, which resolves to `~/.hashword/vault`. Use `true` only for first-time creation. Creation requires at least 16 characters and refuses to replace an existing file. Use `false` to unlock an existing file. A wrong password or unreadable file rejects the promise. Never fall back to creation on an unlock error.
-
-## LocalVault
-
-- **entries** returns the current decrypted entry array. Keep it in memory and avoid logging it. Read it as a snapshot and make copies for edits.
-- **verify(candidate)** returns a boolean. The CLI does not require a second password check during an unlocked session.
-- **save(next)** synchronously replaces the entire entry list with an encrypted snapshot. Pass the complete list. Invalid entries, a locked vault or conflicting writes cause an error.
-- **lock()** clears the mutable key buffer and drops the vault's references to its entries. The caller must also release any copies. Reopen the file to unlock it again.
-
-## Example
-
-This example assumes the CLI has already collected a password through a masked input. It reads a count without printing any secret.
+Open an existing vault, read an entry count and lock it even if an operation fails. Supply the password from a masked prompt. Keep passwords and decrypted values out of logs and shell arguments.
 
 ```ts
 import { openVault, vaultPath } from "./lib/vault.js";
@@ -34,6 +21,75 @@ async function countEntries(password: string) {
 }
 ```
 
+## openVault()
+
+```ts
+openVault(
+  path: string,
+  password: string,
+  creating: boolean
+): Promise<LocalVault>
+```
+
+### Parameters
+
+- **path** — The vault file location. The exported `vaultPath` resolves to `~/.hashword/vault`.
+- **password** — The master password entered locally. Creation requires at least 16 characters.
+- **creating** — Pass `true` to create a new file or `false` to unlock an existing one.
+
+### Returns
+
+A promise that resolves to an unlocked `LocalVault`. Creation refuses to replace an existing file. A wrong password, invalid file, unsupported version or inaccessible directory rejects the promise.
+
+> Never retry a failed unlock as a create operation. Keep the original file intact.
+
+## entries
+
+```ts
+vault.entries: Entry[]
+```
+
+Returns the current decrypted entries by reference. Copy the array and any values you plan to change. Mutating this array alone does not save the file.
+
+## save()
+
+```ts
+vault.save(next: Entry[]): void
+```
+
+Synchronously saves the **complete list**. Passing an empty array saves an empty vault. This example adds a fictional login while preserving existing entries.
+
+```ts
+import { fields, type Entry } from "./lib/vault.js";
+
+const entry: Entry = {
+  category: "Passwords",
+  values: fields.Passwords.map(field =>
+    field === "Title" ? "Example login" : ""
+  ),
+};
+
+vault.save([...vault.entries, entry]);
+```
+
+A failed write throws. If another instance saved changes, reopen the vault and review them before retrying.
+
+## verify()
+
+```ts
+vault.verify(candidate: string): boolean
+```
+
+Checks a candidate master password against the open vault. Returns `false` for a mismatch or a locked vault. It does not start a new session. The CLI lets you reveal fields without repeating this check.
+
+## lock()
+
+```ts
+vault.lock(): void
+```
+
+Clears the mutable vault key and drops the vault’s references to decrypted entries. Reads then return an empty array and saves fail. Release any copies you kept. Call `openVault` again to unlock.
+
 ## Entry format
 
 ```ts
@@ -41,11 +97,16 @@ type Category = "Passwords" | "Wallets";
 type Entry = { category: Category; values: string[] };
 ```
 
-Values follow the order of `fields[category]`. The title is required. Empty strings represent unused fields. Control characters are rejected.
+The position of each string matches `fields[category]`. Use a nonblank title and an empty string for each unused field. Control characters are rejected.
 
-- **Passwords:** Title, Username, Email, Password, Website, OTP secret, Recovery codes, Notes.
-- **Wallets:** Title, Network, Public address, Wallet type, Private key, Recovery phrase, Passphrase, PIN, Notes.
+- **Passwords** — Title, Username, Email, Password, Website, OTP secret, Recovery codes, Notes.
+- **Wallets** — Title, Network, Public address, Wallet type, Private key, Recovery phrase, Passphrase, PIN, Notes.
 
-## Compatibility
+## Errors and recovery
 
-The version 1 file uses Argon2id and libsodium secretbox. Only the TypeScript implementation exists today. The planned Rust core must pass cross-language file tests before it replaces this module.
+- **Unlock failed.** Check the password, file path and permissions. Preserve the file if authentication fails.
+- **Invalid save.** Check the entry shape and confirm the vault is unlocked.
+- **Vault changed.** Another copy may have saved first. Lock and reopen before editing.
+- **Write lock exists.** Close other instances. Back up the encrypted file before investigating an interrupted write.
+
+See [file protection and backups](/docs/security/#backups-and-recovery) for recovery limits.

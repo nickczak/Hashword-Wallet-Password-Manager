@@ -1,6 +1,6 @@
 <p align="center"><img src="hashword_logo.png" alt="Hashword logo" width="560"></p>
 
-<h4 align="center">An Offline Wallet & Password Manager for your computer</h4>
+<h4 align="center">An Volatile Wallet & Password Manager</h4>
 
 <p align="center">
   <a href="https://hashword.site"><img src="https://img.shields.io/website?url=https%3A%2F%2Fhashword.site&amp;label=Vercel%20deployment&amp;logo=vercel" alt="Vercel deployment status"></a>
@@ -11,10 +11,8 @@
 
 <p align="center"><img src="showcase-desktop.gif" alt="Earlier Hashword terminal interface demonstration"></p>
 
-Hashword stores your passwords and wallets in one encrypted file on your computer.
+Hashword stores your passwords and wallets in one encrypted file.
 The CLI works offline. The website is a demo with fictional data.
-
-**Use test data only.** Hashword is experimental and hasn't been independently audited.
 
 ## Run the website
 
@@ -44,6 +42,8 @@ On first launch, create a master password of at least 16 characters.
 Enter it once per session. Press `Enter` on a masked field to reveal it for up to 15 seconds.
 Hashword saves your encrypted vault at `~/.hashword/vault`. Keep a secure
 backup. There is no password recovery.
+
+The recovery notice appears after creation. Use `Ctrl+P` to reopen it while unlocked and press `Enter` to select **OK**.
 
 Press `N` to add an entry, `Enter` to open it, and `I` to edit a field.
 `Ctrl+L` locks the vault and `Ctrl+Q` exits. The vault also locks after five

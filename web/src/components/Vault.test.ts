@@ -6,7 +6,7 @@ import Demo from "./Demo";
 
 test("the vault preview starts with sample entries and a masked password", () => {
   const html = renderToStaticMarkup(createElement(Vault, { onLock: () => {} }));
-  expect(html).toContain("Sample data only");
+  expect(html).not.toContain("Sample data only");
   expect(html).toContain("Example email account");
   expect(html).toContain("••••••••");
   expect(html).not.toContain("example-only");

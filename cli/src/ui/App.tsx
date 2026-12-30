@@ -13,7 +13,11 @@ export const idleLimit = 5 * 60 * 1000;
 
 export default function App({ path = vaultPath }: { path?: string }) {
   const { exit } = useApp();
-  const [vault, setVault] = useState<LocalVault | null>(null);
+  const [session, setSession] = useState<{
+    vault: LocalVault;
+    created: boolean;
+  } | null>(null);
+  const vault = session?.vault;
   const creating = !vault && !existsSync(path);
 
   useEffect(() => () => vault?.lock(), [vault]);
@@ -24,13 +28,14 @@ export default function App({ path = vaultPath }: { path?: string }) {
     }
   });
 
-  if (vault)
+  if (session)
     return (
       <Vault
-        vault={vault}
+        vault={session.vault}
+        newlyCreated={session.created}
         lock={() => {
-          vault.lock();
-          setVault(null);
+          session.vault.lock();
+          setSession(null);
         }}
         idleLimit={idleLimit}
       />
@@ -39,9 +44,10 @@ export default function App({ path = vaultPath }: { path?: string }) {
     <UnlockPage
       banner={banner}
       creating={creating}
-      onSubmit={async (password) =>
-        setVault(await openVault(path, password, creating))
-      }
+      onSubmit={async (password) => {
+        const opened = await openVault(path, password, creating);
+        setSession({ vault: opened, created: creating });
+      }}
     />
   );
 }

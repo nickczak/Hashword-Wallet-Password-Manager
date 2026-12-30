@@ -116,7 +116,6 @@ export default function UnlockPage({
             </Text>
           )}
         </Box>
-        {creating && <Text dimColor>At least 16 characters · no recovery</Text>}
         {message && <Text dimColor>{message}</Text>}
       </Box>
       <Text dimColor>{rule}</Text>
