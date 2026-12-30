@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "npm --prefix cli run dev",
+    "core:version": "npm --prefix cli run dev -- --core-version",
     "build": "npm --prefix cli run build",
     "start": "npm --prefix cli start",
     "typecheck": "npm --prefix cli run typecheck",

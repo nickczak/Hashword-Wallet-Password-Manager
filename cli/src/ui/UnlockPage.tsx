@@ -4,7 +4,7 @@ import { Box, Text, useInput, useWindowSize } from "ink";
 interface UnlockPageProps {
   banner: string;
   creating: boolean;
-  onSubmit: (masterPassword: string) => Promise<void>;
+  onSubmit?: (masterPassword: string) => Promise<void>;
 }
 
 const green = "#39FF14";
@@ -24,9 +24,11 @@ export default function UnlockPage({
   const rule = "─".repeat(contentWidth);
 
   async function submit() {
-    if (!password) return setMessage("Enter your master password.");
-    if (creating && Array.from(password).length < 16)
-      return setMessage("Use at least 16 characters.");
+    if (!onSubmit) {
+      setPassword("");
+      setMessage("Vault access is not connected.");
+      return;
+    }
 
     setLoading(true);
     setMessage("");
@@ -89,7 +91,7 @@ export default function UnlockPage({
           </Box>
         )}
         <Text dimColor>wallet &amp; password manager</Text>
-        <Text color={green}>{creating ? "Create vault" : "Unlock vault"}</Text>
+        {creating && <Text color={green}>Create vault</Text>}
         <Box
           marginTop={1}
           width={width}
@@ -116,7 +118,11 @@ export default function UnlockPage({
             </Text>
           )}
         </Box>
-        {message && <Text dimColor>{message}</Text>}
+        <Box height={1} flexShrink={0}>
+          <Text dimColor wrap="truncate">
+            {message}
+          </Text>
+        </Box>
       </Box>
       <Text dimColor>{rule}</Text>
       <Box gap={3}>

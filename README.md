@@ -30,24 +30,18 @@ See [website setup](web/README.md) for more details.
 
 ## Run the CLI
 
+Use Node.js 22+, Rust with Cargo (edition 2024), and a system linker.
 From the repository root:
 
 ```sh
-cd cli
-npm ci
+npm --prefix cli ci
+npm run core:version
 npm run dev
 ```
 
-On first launch, create a master password of at least 16 characters.
-Enter it once per session. Press `Enter` on a masked field to reveal it for up to 15 seconds.
-Hashword saves your encrypted vault at `~/.hashword/vault`. Keep a secure
-backup. There is no password recovery.
-
-The recovery notice appears after creation. Use `Ctrl+P` to reopen it while unlocked and press `Enter` to select **OK**.
-
-Press `N` to add an entry, `Enter` to open it, and `I` to edit a field.
-`Ctrl+L` locks the vault and `Ctrl+Q` exits. The vault also locks after five
-minutes of inactivity. See [vault security](docs/vault-encryption.md).
+The CLI currently opens the Ink UI shell. Press `Ctrl+Q` to quit.
+The Rust binding exposes the core version. The password prompt is disconnected
+and does not create or open vaults. See [Rust setup](core/README.md).
 
 To install the local command from `cli/`:
 
@@ -80,4 +74,4 @@ npm --prefix web run build
 
 Build a shared Rust vault core, then bring Hashword to Linux desktop and
 GrapheneOS. See the [roadmap](web/src/content/roadmap.md) and the
-[current CLI API](web/src/content/api.md).
+[TypeScript vault reference](web/src/content/api.md).

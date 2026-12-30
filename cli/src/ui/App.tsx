@@ -1,7 +1,5 @@
-import { useEffect, useState } from "react";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { useApp, useInput } from "ink";
-import { openVault, vaultPath, type LocalVault } from "../lib/vault.js";
 import UnlockPage from "./UnlockPage.js";
 import Vault from "./Vault.js";
 
@@ -9,45 +7,27 @@ const banner = readFileSync(
   new URL("../../public/assets/banner.txt", import.meta.url),
   "utf8",
 ).trimEnd();
-export const idleLimit = 5 * 60 * 1000;
 
-export default function App({ path = vaultPath }: { path?: string }) {
+interface AppProps {
+  screen?: "create" | "unlock" | "vault";
+  onSubmit?: (password: string) => Promise<void>;
+  onLock?: () => void;
+}
+
+export default function App({ screen = "unlock", onSubmit, onLock }: AppProps) {
   const { exit } = useApp();
-  const [session, setSession] = useState<{
-    vault: LocalVault;
-    created: boolean;
-  } | null>(null);
-  const vault = session?.vault;
-  const creating = !vault && !existsSync(path);
 
-  useEffect(() => () => vault?.lock(), [vault]);
   useInput((input, key) => {
-    if (key.ctrl && input === "q") {
-      vault?.lock();
-      exit();
-    }
+    if (key.ctrl && input === "q") exit();
+    if (key.ctrl && input === "l" && screen === "vault") onLock?.();
   });
 
-  if (session)
-    return (
-      <Vault
-        vault={session.vault}
-        newlyCreated={session.created}
-        lock={() => {
-          session.vault.lock();
-          setSession(null);
-        }}
-        idleLimit={idleLimit}
-      />
-    );
+  if (screen === "vault") return <Vault />;
   return (
     <UnlockPage
       banner={banner}
-      creating={creating}
-      onSubmit={async (password) => {
-        const opened = await openVault(path, password, creating);
-        setSession({ vault: opened, created: creating });
-      }}
+      creating={screen === "create"}
+      onSubmit={onSubmit}
     />
   );
 }

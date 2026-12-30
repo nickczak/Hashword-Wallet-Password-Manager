@@ -109,7 +109,6 @@ body {
   background: #101410;
 }
 .terminal-readme h1 { margin-bottom:1.5rem; }
-.terminal-readme strong { color:white; }
 .terminal-readme a { color:inherit; text-underline-offset:4px; }
 .terminal-readme a svg {
   display: inline-block;
@@ -130,7 +129,6 @@ body {
   display: flex;
   align-items: center;
   gap: 1ch;
-  max-width: 40ch;
   border: 1px solid currentColor;
   padding: .5rem 1ch;
   color: #39ff14;

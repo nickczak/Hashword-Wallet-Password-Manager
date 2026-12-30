@@ -81,8 +81,7 @@
   line-height: 1.8;
   overflow-wrap: anywhere;
 }
-.reference :is(h1, h3),
-.reference nav a:first-child {
+.reference :is(h1, h3) {
   text-transform: lowercase;
 }
 .reference :is(h1, h2, h3)::before,
@@ -94,17 +93,13 @@
   color: white;
   scroll-margin-top: 5rem;
 }
-.reference :is(h1, h2, h3)::before {
-  margin-right: 0;
-}
-.reference h1 {
+.reference h1,
+.reference h2 {
   font-weight: bold;
   line-height: 2.5rem;
 }
 .reference h2 {
   margin: 3rem 0 1rem;
-  font-weight: bold;
-  line-height: 2.5rem;
 }
 .reference h3 {
   margin-top: 1.5rem;
@@ -134,10 +129,6 @@
 }
 .reference :not(pre) > code {
   color: #eee;
-}
-.reference blockquote {
-  border-left: 2px solid #39ff14;
-  padding-left: 2ch;
 }
 .ref-code {
   margin: 1.5rem 0;

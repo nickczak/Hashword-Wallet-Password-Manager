@@ -50,7 +50,7 @@ export const initialVault = {
   revealed: false,
   error: "",
 };
-export type VaultState = typeof initialVault;
+type VaultState = typeof initialVault;
 export function selection(s: VaultState) {
   const entries = s.groups[s.tab];
   const entry = entries[s.item];

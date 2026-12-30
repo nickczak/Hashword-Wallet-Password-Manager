@@ -8,11 +8,14 @@
   },
   "files": [
     "dist",
-    "public/assets/banner.txt"
+    "public/assets/banner.txt",
+    "native/hashword.node"
   ],
   "scripts": {
+    "build:native": "node native/build.mjs",
+    "predev": "npm run build:native",
     "dev": "node --import=tsx src/index.tsx",
-    "build": "node -e \"require('node:fs').rmSync('dist', {recursive: true, force: true})\" && tsc && node -e \"require('node:fs').chmodSync('dist/index.js', 0o755)\"",
+    "build": "npm run build:native -- --release && node -e \"require('node:fs').rmSync('dist', {recursive: true, force: true})\" && tsc && node -e \"require('node:fs').chmodSync('dist/index.js', 0o755)\"",
     "prepack": "npm run build",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
