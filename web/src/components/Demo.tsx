@@ -36,11 +36,11 @@ export default function Demo() {
   if (unlocked) return <Vault onLock={() => setUnlocked(false)} />;
 
   return (
-    <div className="demo-terminal">
-      <Command>echo &quot;Hello from Nicholas Sobchak&quot;</Command>
-      <p>Hello from Nicholas Sobchak</p>
-      <Command>install hashword</Command>
-      <p>LINK_TO_REPO_RELEASE</p>
+    <div className="demo-terminal terminal-intro">
+      <Command animate>echo &quot;Hello from Nicholas Sobchak&quot;</Command>
+      <p className="demo-output">Hello from Nicholas Sobchak</p>
+      <Command animate>install hashword</Command>
+      <p className="demo-output">LINK_TO_REPO_RELEASE</p>
       <Command animate>hashword</Command>
       <div className="demo-output text-terminal-accent">
         <pre aria-hidden="true" className="mt-5 mb-12 whitespace-pre font-mono text-[clamp(3px,1.13vw,16px)] leading-[1.2]">{banner}</pre>
