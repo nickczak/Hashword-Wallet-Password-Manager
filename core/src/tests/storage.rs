@@ -24,7 +24,7 @@ fn encrypted_file_round_trip() {
     };
     VaultFile::create(&path, &encrypted).unwrap();
     assert!(
-        !fs::read_to_string(&path)
+        !std::fs::read_to_string(&path)
             .unwrap()
             .contains("fictional login")
     );
@@ -40,8 +40,11 @@ fn encrypted_file_round_trip() {
     );
     #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
-        assert_eq!(path.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            std::os::unix::fs::PermissionsExt::mode(&path.metadata().unwrap().permissions())
+                & 0o777,
+            0o600
+        );
     }
 }
 
@@ -52,13 +55,13 @@ fn create_and_stale_save_never_overwrite_existing_data() {
     let mut first = VaultFile::create(&path, &sample()).unwrap();
     let (mut second, _) = VaultFile::open(&path).unwrap();
     first.save(&sample()).unwrap();
-    let latest = fs::read(&path).unwrap();
+    let latest = std::fs::read(&path).unwrap();
     assert!(VaultFile::create(&path, &sample()).is_err());
     assert_eq!(
         second.save(&sample()).unwrap_err().kind(),
-        ErrorKind::WouldBlock
+        std::io::ErrorKind::WouldBlock
     );
-    assert_eq!(fs::read(&path).unwrap(), latest);
+    assert_eq!(std::fs::read(&path).unwrap(), latest);
     assert!(!dir.path().join("vault.write").exists());
 }
 
@@ -67,12 +70,12 @@ fn active_writer_blocks_save_without_removing_its_lock() {
     let dir = tempdir().unwrap();
     let path = dir.path().join("vault");
     let mut file = VaultFile::create(&path, &sample()).unwrap();
-    let before = fs::read(&path).unwrap();
+    let before = std::fs::read(&path).unwrap();
     let lock = dir.path().join("vault.write");
-    fs::create_dir(&lock).unwrap();
+    std::fs::create_dir(&lock).unwrap();
     assert!(file.save(&sample()).is_err());
     assert!(lock.exists());
-    assert_eq!(fs::read(&path).unwrap(), before);
+    assert_eq!(std::fs::read(&path).unwrap(), before);
 }
 
 #[test]
@@ -91,8 +94,8 @@ fn rejects_invalid_files_without_modifying_them() {
         let mut invalid = valid.clone();
         *invalid.pointer_mut(field).unwrap() = value;
         let bytes = serde_json::to_vec(&invalid).unwrap();
-        fs::write(&path, &bytes).unwrap();
+        std::fs::write(&path, &bytes).unwrap();
         assert!(VaultFile::open(&path).is_err(), "{field}");
-        assert_eq!(fs::read(&path).unwrap(), bytes);
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
     }
 }

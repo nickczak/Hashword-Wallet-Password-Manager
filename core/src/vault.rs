@@ -2,7 +2,6 @@
 
 use crate::entry::Entry;
 use serde::{Deserialize, Deserializer, Serialize};
-use std::collections::HashSet;
 use uuid::Uuid;
 
 #[derive(Serialize, Deserialize)]
@@ -14,7 +13,7 @@ pub struct Vault {
 // Serde constructs the list directly, bypassing Vault::add.
 fn read_entries<'de, D: Deserializer<'de>>(input: D) -> Result<Vec<Entry>, D::Error> {
     let entries = Vec::<Entry>::deserialize(input)?;
-    let mut ids = HashSet::with_capacity(entries.len());
+    let mut ids = std::collections::HashSet::with_capacity(entries.len());
     for entry in &entries {
         if !ids.insert(entry.id()) {
             return Err(serde::de::Error::custom("duplicate entry UUID"));

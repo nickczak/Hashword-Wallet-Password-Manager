@@ -1,13 +1,20 @@
 import { useState } from "react";
 import { Box, Text, useInput, useWindowSize } from "ink";
+import type { EntrySummary } from "../core.js"
 
 const green = "#39FF14";
 type Category = "Passwords" | "Wallets";
 
-export default function Vault() {
+interface VaultProps {
+  entries: EntrySummary[];
+}
+
+export default function Vault({ entries }: VaultProps) {
   const { columns, rows } = useWindowSize();
   const [category, setCategory] = useState<Category>("Passwords");
   const [showNotice, setShowNotice] = useState(false);
+
+  const filteredEntries = entries.filter((entry) => entry.category === category);
 
   useInput((input, key) => {
     if (showNotice) {
@@ -118,13 +125,19 @@ export default function Vault() {
           borderColor={green}
           paddingX={1}
         >
-          <Text color={green}>{category} (0)</Text>
+          <Text color={green}>
+            {category} ({filteredEntries.length})
+          </Text>
           {separator}
+          {filteredEntries.map((entry) => (
+            <Text key={entry.id} wrap="truncate">{entry.title}</Text>
+          ))}
         </Box>
       </Box>
       {separator}
       <Text>
         p passwords · w wallets · tab switch
+        <Text color={green}> ctrl+l</Text> lock
         <Text color={green}> ctrl+q</Text> quit
       </Text>
     </Box>

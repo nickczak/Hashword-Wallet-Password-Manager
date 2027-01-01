@@ -30,6 +30,11 @@ export default function UnlockPage({
       return;
     }
 
+    if (creating && Array.from(password).length < 16) {
+      setMessage("Use at least 16 characters.");
+      return;
+    }
+
     setLoading(true);
     setMessage("");
     setPassword("");

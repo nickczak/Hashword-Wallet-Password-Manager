@@ -1,4 +1,3 @@
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import {
   existsSync,
@@ -12,7 +11,7 @@ import {
 } from "node:fs";
 import sodium from "libsodium-wrappers-sumo";
 
-export const vaultPath = join(homedir(), ".hashword", "vault");
+export { vaultPath } from "./vaultPath.js";
 export const fields = {
   Passwords: [
     "Title",
